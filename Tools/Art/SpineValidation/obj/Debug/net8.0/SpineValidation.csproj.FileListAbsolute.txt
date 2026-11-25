@@ -1,0 +1,14 @@
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.GeneratedMSBuildEditorConfig.editorconfig
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.AssemblyInfoInputs.cache
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.AssemblyInfo.cs
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.csproj.CoreCompileInputs.cache
+E:\xx\shw\Tools\Art\SpineValidation\bin\Debug\net8.0\SpineValidation.exe
+E:\xx\shw\Tools\Art\SpineValidation\bin\Debug\net8.0\SpineValidation.deps.json
+E:\xx\shw\Tools\Art\SpineValidation\bin\Debug\net8.0\SpineValidation.runtimeconfig.json
+E:\xx\shw\Tools\Art\SpineValidation\bin\Debug\net8.0\SpineValidation.dll
+E:\xx\shw\Tools\Art\SpineValidation\bin\Debug\net8.0\SpineValidation.pdb
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.dll
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\refint\SpineValidation.dll
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.pdb
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\SpineValidation.genruntimeconfig.cache
+E:\xx\shw\Tools\Art\SpineValidation\obj\Debug\net8.0\ref\SpineValidation.dll

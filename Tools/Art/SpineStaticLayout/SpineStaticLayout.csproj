@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup><ItemGroup><Reference Include="SpineValidation"><HintPath>../SpineValidation/bin/Debug/net8.0/SpineValidation.dll</HintPath><Private>true</Private></Reference></ItemGroup></Project>

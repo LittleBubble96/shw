@@ -1,0 +1,22 @@
+using UnityEngine;
+using Spine.Unity;
+/// <summary>Preview-only keyboard controls: Space cycles idle/run/die/die2; R resets to idle.</summary>
+public sealed class JieMaoPreviewDriver : MonoBehaviour {
+    public string skinName="maoding";
+    SkeletonAnimation animationComponent;
+    SkeletonRenderer rendererComponent;
+    int stateIndex;
+    readonly string[] states={"idle","run","die","die2"};
+    void Awake() { animationComponent=GetComponent<SkeletonAnimation>(); rendererComponent=GetComponent<SkeletonRenderer>(); }
+    void Update() {
+        if(Input.GetKeyDown(KeyCode.Space)) { stateIndex=(stateIndex+1)%states.Length; Play(); }
+        else if(Input.GetKeyDown(KeyCode.R)) { stateIndex=0; Play(); }
+    }
+    void Play() {
+        animationComponent.AnimationState.ClearTracks();
+        rendererComponent.Skeleton.SetupPose();
+        rendererComponent.Skeleton.SetSkin(skinName);
+        rendererComponent.Skeleton.SetupPoseSlots();
+        animationComponent.AnimationState.SetAnimation(0,states[stateIndex],stateIndex<2);
+    }
+}

@@ -1,0 +1,198 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
+using Spine.Unity;
+
+namespace JieMao.EditorTools {
+[InitializeOnLoad]
+public static class JieMaoSkinBuilder {
+    const string Root = "Assets/AssetRaw/Actor/JieMao";
+    const string Revision = "q-skins-v1";
+    static string ProjectRoot => Directory.GetParent(Application.dataPath).FullName;
+    static string WorkRoot => Path.GetFullPath(Path.Combine(ProjectRoot, "../.."));
+    static string ReportDir => Path.Combine(WorkRoot, "Doc/Art/JieMao");
+    static bool busy;
+    static string triedRevision;
+    static JieMaoSkinBuilder() { EditorApplication.update += Tick; }
+    static void Tick() {
+        if (busy || EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+        string request = Path.Combine(ReportDir, "build-request.txt");
+        if (!File.Exists(request)) return;
+        string status = Path.Combine(ReportDir, "unity-build-status.json");
+        string currentRevision=File.ReadAllText(request).Trim();
+        if(triedRevision==currentRevision) return;
+        if(File.Exists(status)) { var previous=JsonUtility.FromJson<BuildReport>(File.ReadAllText(status)); if(previous.success && previous.revision==currentRevision) return; }
+        triedRevision=currentRevision;
+        busy = true;
+        try { Build(); } catch(Exception e) {
+            Directory.CreateDirectory(ReportDir);
+            File.WriteAllText(status, JsonUtility.ToJson(new BuildReport { revision = File.ReadAllText(request).Trim(), success=false, error=e.ToString() }));
+            Debug.LogException(e);
+        } finally { busy=false; }
+    }
+    [MenuItem("Tools/JieMao/Rebuild Four Operative Skins")]
+    public static void Build() {
+        Directory.CreateDirectory(ReportDir);
+        Directory.CreateDirectory(Root + "/Prefabs");
+        string request=Path.Combine(ReportDir,"build-request.txt");
+        string revision=File.Exists(request)?File.ReadAllText(request).Trim():Revision;
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        string texPath=Root+"/jiemao.png";
+        var importer=(TextureImporter)AssetImporter.GetAtPath(texPath);
+        if(importer==null) throw new Exception("Atlas texture was not imported.");
+        importer.textureType=TextureImporterType.Default;
+        importer.alphaSource=TextureImporterAlphaSource.FromInput;
+        importer.alphaIsTransparency=true;
+        importer.mipmapEnabled=false;
+        importer.filterMode=FilterMode.Bilinear;
+        importer.wrapMode=TextureWrapMode.Clamp;
+        importer.maxTextureSize=2048;
+        importer.textureCompression=TextureImporterCompression.Uncompressed;
+        importer.SaveAndReimport();
+        var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        var mat=AssetDatabase.LoadAssetAtPath<Material>(Root+"/jiemao_Material.mat");
+        if(mat==null) {
+            var shader=Shader.Find("Spine/Skeleton");
+            if(shader==null) throw new Exception("Spine/Skeleton shader is missing.");
+            mat=new Material(shader);
+            AssetDatabase.CreateAsset(mat,Root+"/jiemao_Material.mat");
+        }
+        mat.mainTexture=texture;
+        mat.SetFloat("_StraightAlphaInput",1);
+        mat.EnableKeyword("_STRAIGHT_ALPHA_INPUT");
+        EditorUtility.SetDirty(mat);
+        var atlas=AssetDatabase.LoadAssetAtPath<SpineAtlasAsset>(Root+"/jiemao_Atlas.asset");
+        if(atlas==null) { atlas=ScriptableObject.CreateInstance<SpineAtlasAsset>(); AssetDatabase.CreateAsset(atlas,Root+"/jiemao_Atlas.asset"); }
+        atlas.atlasFile=AssetDatabase.LoadAssetAtPath<TextAsset>(Root+"/jiemao.atlas.txt");
+        atlas.materials=new[]{mat};
+        atlas.Clear();
+        EditorUtility.SetDirty(atlas);
+        var asset=AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(Root+"/jiemao_SkeletonData.asset");
+        if(asset==null) { asset=ScriptableObject.CreateInstance<SkeletonDataAsset>(); AssetDatabase.CreateAsset(asset,Root+"/jiemao_SkeletonData.asset"); }
+        asset.skeletonJSON=AssetDatabase.LoadAssetAtPath<TextAsset>(Root+"/jiemao.json");
+        asset.atlasAssets=new AtlasAssetBase[]{atlas};
+        asset.scale=.01f;
+        asset.defaultMix=.15f;
+        asset.Clear();
+        var data=asset.GetSkeletonData(false);
+        if(data==null) throw new Exception("The new Spine skeleton could not be parsed.");
+        EditorUtility.SetDirty(asset);
+        var report=new BuildReport { revision=revision, bones=data.Bones.Count, skins=data.Skins.Count, success=false };
+        var oldActive=SceneManager.GetActiveScene();
+        var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
+        var objects=new List<GameObject>();
+        var renderers=new List<SkeletonRenderer>();
+        var animations=new List<SkeletonAnimation>();
+        Camera camera=null;
+        try {
+            string[] ids={"maoding","yuyan","bailu","yehang"};
+            string[] names={"MaoDing","YuYan","BaiLu","YeHang"};
+            for(int i=0;i<ids.Length;i++) {
+                if(data.FindSkin(ids[i])==null) throw new Exception("Missing skin: "+ids[i]);
+                var components=SkeletonAnimation.NewSkeletonAnimationGameObject(asset);
+                var sr=components.skeletonRenderer;
+                var sa=components.skeletonAnimation;
+                sr.gameObject.name=names[i];
+                sr.initialSkinName=ids[i];
+                sr.Initialize(true);
+                sa.Initialize(true);
+                sa.loop=true;
+                sa.AnimationName="idle";
+                sa.Update(0);
+                sr.UpdateMesh();
+                sr.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
+                var driver=sr.gameObject.AddComponent<JieMaoPreviewDriver>();
+                driver.skinName=ids[i];
+                PrefabUtility.SaveAsPrefabAsset(sr.gameObject,Root+"/Prefabs/"+names[i]+".prefab");
+                sr.gameObject.layer=31;
+                sr.transform.position=new Vector3((i-1.5f)*1.05f,0,0);
+                objects.Add(sr.gameObject); renderers.Add(sr); animations.Add(sa);
+            }
+            var camGo=new GameObject("JieMaoPreviewCamera");
+            camera=camGo.AddComponent<Camera>();
+            camera.orthographic=true;
+            camera.cullingMask=1<<31;
+            camera.orthographicSize=1.05f;
+            camera.transform.position=new Vector3(.2f,.5f,-10);
+            camera.clearFlags=CameraClearFlags.SolidColor;
+            camera.backgroundColor=new Color(.91f,.90f,.875f,1);
+            camera.nearClipPlane=.01f;
+            camera.farClipPlane=100;
+            camera.enabled=false;
+            string framesDir=Path.Combine(ReportDir,"PreviewFrames");
+            Directory.CreateDirectory(framesDir);
+            foreach(string clip in new[]{"idle","run","die","die2"}) {
+                var anim=data.FindAnimation(clip);
+                if(anim==null) throw new Exception("Missing animation: "+clip);
+                var hashes=new HashSet<int>();
+                for(int frame=0;frame<8;frame++) {
+                    float t=anim.Duration*(frame/7f);
+                    for(int i=0;i<objects.Count;i++) {
+                        var sr=renderers[i]; var sa=animations[i];
+                        sa.AnimationState.ClearTracks();
+                        sr.Skeleton.SetupPose();
+                        sr.Skeleton.SetSkin(ids[i]);
+                        sr.Skeleton.SetupPoseSlots();
+                        sr.Skeleton.Time=0;
+                        sa.AnimationState.SetAnimation(0,clip,clip=="idle"||clip=="run");
+                        sa.Update(t);
+                        sr.UpdateMesh();
+                        var mesh=sr.GetComponent<MeshFilter>().sharedMesh;
+                        if(mesh==null||mesh.vertexCount==0) throw new Exception("Empty mesh: "+ids[i]+"/"+clip);
+                        int h=17;
+                        foreach(var v in mesh.vertices) { unchecked {h=h*31+Mathf.RoundToInt(v.x*100000); h=h*31+Mathf.RoundToInt(v.y*100000);} }
+                        if(i==0) hashes.Add(h);
+                    }
+                    Capture(camera,Path.Combine(framesDir,clip+"_"+frame.ToString("00")+".png"));
+                }
+                report.animations.Add(clip+": "+anim.Duration.ToString("F3")+"s; distinct sampled meshes="+hashes.Count);
+                if(clip=="run" && hashes.Count<2) throw new Exception("Animation did not change geometry: "+clip);
+            }
+            // Save the preview scene in idle; the user's previously open scene stays untouched.
+            for(int i=0;i<objects.Count;i++) {
+                animations[i].AnimationState.ClearTracks();
+                renderers[i].Skeleton.SetupPose();
+                animations[i].AnimationState.SetAnimation(0,"idle",true);
+                animations[i].Update(0);
+                renderers[i].UpdateMesh();
+            }
+            camera.enabled=true;
+            EditorSceneManager.SaveScene(scene,Root+"/JieMaoSkinPreview.unity");
+            report.success=true;
+            report.prefabs=4;
+            report.scene=Root+"/JieMaoSkinPreview.unity";
+            AssetDatabase.SaveAssets();
+            File.WriteAllText(Path.Combine(ReportDir,"unity-build-status.json"),JsonUtility.ToJson(report));
+            Debug.Log("[JieMao] Four skins, prefabs and 32 animation preview frames built successfully.");
+        } finally {
+            if(oldActive.IsValid()&&oldActive.isLoaded) SceneManager.SetActiveScene(oldActive);
+            if(scene.IsValid()) EditorSceneManager.CloseScene(scene,true);
+        }
+    }
+    static void Capture(Camera camera,string path) {
+        var target=new RenderTexture(1600,640,24,RenderTextureFormat.ARGB32);
+        var prev=RenderTexture.active;
+        var previousTarget=camera.targetTexture;
+        Texture2D image=null;
+        try {
+            camera.targetTexture=target; camera.Render(); RenderTexture.active=target;
+            image=new Texture2D(1600,640,TextureFormat.RGBA32,false);
+            image.ReadPixels(new Rect(0,0,1600,640),0,0); image.Apply();
+            File.WriteAllBytes(path,image.EncodeToPNG());
+        } finally {
+            camera.targetTexture=previousTarget; RenderTexture.active=prev;
+            if(image!=null) UnityEngine.Object.DestroyImmediate(image);
+            target.Release(); UnityEngine.Object.DestroyImmediate(target);
+        }
+    }
+    [Serializable] class BuildReport {
+        public string revision; public bool success; public string error;
+        public int bones; public int skins; public int prefabs; public string scene;
+        public List<string> animations=new List<string>();
+    }
+}}
