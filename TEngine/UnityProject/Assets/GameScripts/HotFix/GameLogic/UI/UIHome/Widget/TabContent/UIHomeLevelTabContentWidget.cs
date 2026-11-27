@@ -10,10 +10,12 @@ namespace GameLogic.UI
     public class UIHomeLevelTabContentWidget : UIWidget
     {
         private XYButton  _playBtn;
+        private XYButton _enterLevelBtn;
         private XYButton _gameCenterBtn;
         private XYButton _shareBtn;
         private XYButton _settingBtn;
         private RTLTextMeshPro _playBtnName;
+        private RTLTextMeshPro _enterLevelBtnName;
         private RTLTextMeshPro _levelNameText;
         private RTLTextMeshPro _gameCenterText;
         private RTLTextMeshPro _shareText;
@@ -24,16 +26,19 @@ namespace GameLogic.UI
         {
             base.OnCreate();
             _playBtn = CreateWidget<XYButton>("m_btnStartLevel");
+            _enterLevelBtn = CreateWidget<XYButton>("m_btnEnterLevel");
             _gameCenterBtn = CreateWidget<XYButton>("rightActivity/gameCenter");
             _shareBtn = CreateWidget<XYButton>("rightActivity/share");
             _settingBtn = CreateWidget<XYButton>("rightActivity/setting");
             _playBtnName = this.FindChildComponent<RTLTextMeshPro>("m_btnStartLevel/m_btnName");
+            _enterLevelBtnName = FindChildComponent<RTLTextMeshPro>("m_btnEnterLevel/m_btnName");
             _levelNameText = FindChildComponent<RTLTextMeshPro>("m_btnStartLevel/titleBg/Titile");
             _gameCenterText = FindChildComponent<RTLTextMeshPro>("rightActivity/gameCenter/root/m_text");
             _shareText = FindChildComponent<RTLTextMeshPro>("rightActivity/share/root/m_text");
             _settingText = FindChildComponent<RTLTextMeshPro>("rightActivity/setting/root/m_text");
             _levelTextRoot = FindChildComponent<RectTransform>("m_btnStartLevel/titleBg");
             _playBtn.OnAddListener(OnStartLevel);
+            _enterLevelBtn.OnAddListener(() => EnterLevelAsync().Forget());
             _gameCenterBtn.OnAddListener(OnGameCenterBtn);
             _shareBtn.OnAddListener(OnShare);
             _settingBtn.OnAddListener(OnSetting);
@@ -49,7 +54,7 @@ namespace GameLogic.UI
         internal void RefreshLevelInfo()
         {
             RefreshText();
-            EnableBtn(true);
+            EnableBtn(_enterLevelBtn.Enable);
         }
 
         protected override void OnSetVisible(bool visible)
@@ -92,6 +97,30 @@ namespace GameLogic.UI
 
             EnableBtn(false);
             GameManager.Instance.StartGame().Forget();
+        }
+
+        private async UniTask EnterLevelAsync()
+        {
+            if (!_enterLevelBtn.Enable) return;
+
+            _enterLevelBtn.Enable = false;
+            EnableBtn(false);
+            _enterLevelBtnName.text = "加载关卡…";
+            try
+            {
+                await BattleSession.EnterLevelAsync(1);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                _enterLevelBtnName.text = "加载失败，点击重试";
+                _enterLevelBtn.Enable = true;
+                EnableBtn(true);
+                return;
+            }
+
+            GameModule.UI.CloseUI<UIHome>();
+            GameModule.UI.CloseUI<UITop>();
         }
 
         private void OnGameCenterBtn()

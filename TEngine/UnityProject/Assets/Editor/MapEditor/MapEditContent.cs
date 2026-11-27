@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using GameLogic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace JieMao.MapEditing
     internal static class MapEditContent
     {
         internal const string ScenePath = "Assets/Scenes/MapEditScene.unity";
+        internal const string TutorialLevelPath = "Assets/AssetRaw/Scenes/Level01.unity";
         internal const string AssetFolder = "Assets/AssetRaw/Map/Tutorial";
         internal const string PrefabFolder = AssetFolder + "/Prefabs";
         internal const string CombinationFolder = PrefabFolder + "/Combinations";
@@ -22,7 +24,7 @@ namespace JieMao.MapEditing
         private static readonly string[] Props =
         {
             "Tree", "Bush", "HayBale", "Barricade", "ChestClosed", "ChestOpen",
-            "WoodCrate", "TrainingTarget", "SupplyShelf", "MedicalCabinet", "ToolCabinet"
+            "WoodCrate", "SupplyShelf", "MedicalCabinet", "ToolCabinet"
         };
 
         [InitializeOnLoadMethod]
@@ -77,18 +79,40 @@ namespace JieMao.MapEditing
 
         internal static bool IsMapScene(Scene scene)
         {
-            return scene.IsValid() && scene.isLoaded && scene.path == ScenePath;
+            return FindMapRoot(scene) != null;
         }
 
         internal static Transform GetPlacedRoot(Scene scene)
         {
-            if (!IsMapScene(scene))
+            return FindMapRoot(scene)?.Find("Placed");
+        }
+
+        internal static Transform GetResourcePointsRoot(Scene scene, bool create)
+        {
+            var root = FindMapRoot(scene);
+            if (root == null)
+                return null;
+
+            var points = root.Find("ResourcePoints");
+            if (points != null || !create)
+                return points;
+
+            var group = new GameObject("ResourcePoints");
+            SceneManager.MoveGameObjectToScene(group, scene);
+            group.transform.SetParent(root, false);
+            Undo.RegisterCreatedObjectUndo(group, "创建资源点容器");
+            return group.transform;
+        }
+
+        private static Transform FindMapRoot(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
                 return null;
 
             foreach (var root in scene.GetRootGameObjects())
             {
-                if (root.name == "Map")
-                    return root.transform.Find("Placed");
+                if (root.GetComponent<LevelRoot>() != null || (scene.path == ScenePath && root.name == "Map"))
+                    return root.transform;
             }
             return null;
         }
@@ -190,7 +214,7 @@ namespace JieMao.MapEditing
             Place("Props/MedicalCabinet", placed, Pixel(1082, 738), "MedicalCabinet");
             Place("Props/WoodCrate", placed, Pixel(1234, 783), "MedicalCrate");
 
-            Place("Props/TrainingTarget", placed, Pixel(272, 358));
+            Place("CharacterPoints/TrainingTargetPoint", placed, Pixel(272, 358));
             Place("Props/Barricade", placed, Pixel(210, 439), "TrainingBarrierLeft");
             Place("Props/Barricade", placed, Pixel(351, 439), "TrainingBarrierRight");
             Place("Ground/ExtractionMarker", placed, Pixel(1387, 176));
@@ -218,6 +242,7 @@ namespace JieMao.MapEditing
                 var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, map);
                 player.name = "BaiLu Preview";
                 player.transform.localPosition = Pixel(150, 777);
+                player.transform.localScale *= .5f;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(player.transform);
                 foreach (var renderer in player.GetComponentsInChildren<Renderer>(true))
                 {

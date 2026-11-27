@@ -151,6 +151,156 @@ public partial class Tables
         m_TbReward = new reward.TbReward(await defaultLoaderAsync("reward_tbreward"));
         m_TbReward.ResolveRef(this);
     }
+    /// <summary>
+    /// 武器基础配置
+    /// </summary>
+    private weapon.TbWeapon m_TbWeapon;
+    public weapon.TbWeapon TbWeapon 
+    {
+        get
+        {
+            if (m_TbWeapon == null)
+            {
+                m_TbWeapon = new weapon.TbWeapon(defaultLoader("weapon_tbweapon"));
+                m_TbWeapon.ResolveRef(this);
+            }
+            return m_TbWeapon;
+        }
+        set
+        {
+            m_TbWeapon = value;
+            m_TbWeapon.ResolveRef(this);
+        }
+    }
+    public async UniTask TbWeaponAsync() 
+    {
+        if (m_TbWeapon != null)
+        {
+            return;
+        }
+        m_TbWeapon = new weapon.TbWeapon(await defaultLoaderAsync("weapon_tbweapon"));
+        m_TbWeapon.ResolveRef(this);
+    }
+    /// <summary>
+    /// 地图交互物配置
+    /// </summary>
+    private interaction.TbInteractable m_TbInteractable;
+    public interaction.TbInteractable TbInteractable 
+    {
+        get
+        {
+            if (m_TbInteractable == null)
+            {
+                m_TbInteractable = new interaction.TbInteractable(defaultLoader("interaction_tbinteractable"));
+                m_TbInteractable.ResolveRef(this);
+            }
+            return m_TbInteractable;
+        }
+        set
+        {
+            m_TbInteractable = value;
+            m_TbInteractable.ResolveRef(this);
+        }
+    }
+    public async UniTask TbInteractableAsync() 
+    {
+        if (m_TbInteractable != null)
+        {
+            return;
+        }
+        m_TbInteractable = new interaction.TbInteractable(await defaultLoaderAsync("interaction_tbinteractable"));
+        m_TbInteractable.ResolveRef(this);
+    }
+    /// <summary>
+    /// 武器卡配置
+    /// </summary>
+    private weapon.TbWeaponCard m_TbWeaponCard;
+    public weapon.TbWeaponCard TbWeaponCard 
+    {
+        get
+        {
+            if (m_TbWeaponCard == null)
+            {
+                m_TbWeaponCard = new weapon.TbWeaponCard(defaultLoader("weapon_tbweaponcard"));
+                m_TbWeaponCard.ResolveRef(this);
+            }
+            return m_TbWeaponCard;
+        }
+        set
+        {
+            m_TbWeaponCard = value;
+            m_TbWeaponCard.ResolveRef(this);
+        }
+    }
+    public async UniTask TbWeaponCardAsync() 
+    {
+        if (m_TbWeaponCard != null)
+        {
+            return;
+        }
+        m_TbWeaponCard = new weapon.TbWeaponCard(await defaultLoaderAsync("weapon_tbweaponcard"));
+        m_TbWeaponCard.ResolveRef(this);
+    }
+    /// <summary>
+    /// 角色基础配置
+    /// </summary>
+    private character.TbCharacter m_TbCharacter;
+    public character.TbCharacter TbCharacter 
+    {
+        get
+        {
+            if (m_TbCharacter == null)
+            {
+                m_TbCharacter = new character.TbCharacter(defaultLoader("character_tbcharacter"));
+                m_TbCharacter.ResolveRef(this);
+            }
+            return m_TbCharacter;
+        }
+        set
+        {
+            m_TbCharacter = value;
+            m_TbCharacter.ResolveRef(this);
+        }
+    }
+    public async UniTask TbCharacterAsync() 
+    {
+        if (m_TbCharacter != null)
+        {
+            return;
+        }
+        m_TbCharacter = new character.TbCharacter(await defaultLoaderAsync("character_tbcharacter"));
+        m_TbCharacter.ResolveRef(this);
+    }
+    /// <summary>
+    /// 发射物配置
+    /// </summary>
+    private projectile.TbProjectile m_TbProjectile;
+    public projectile.TbProjectile TbProjectile 
+    {
+        get
+        {
+            if (m_TbProjectile == null)
+            {
+                m_TbProjectile = new projectile.TbProjectile(defaultLoader("projectile_tbprojectile"));
+                m_TbProjectile.ResolveRef(this);
+            }
+            return m_TbProjectile;
+        }
+        set
+        {
+            m_TbProjectile = value;
+            m_TbProjectile.ResolveRef(this);
+        }
+    }
+    public async UniTask TbProjectileAsync() 
+    {
+        if (m_TbProjectile != null)
+        {
+            return;
+        }
+        m_TbProjectile = new projectile.TbProjectile(await defaultLoaderAsync("projectile_tbprojectile"));
+        m_TbProjectile.ResolveRef(this);
+    }
 
     #endregion
 

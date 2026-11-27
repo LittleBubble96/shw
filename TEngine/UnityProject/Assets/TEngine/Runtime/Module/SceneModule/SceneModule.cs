@@ -66,32 +66,41 @@ namespace TEngine
 
             if (sceneMode == LoadSceneMode.Additive)
             {
-                if (_subScenes.TryGetValue(location, out SceneHandle subScene))
+                SceneHandle subScene = null;
+                try
                 {
-                    throw new Exception($"Could not load subScene while already loaded. Scene: {location}");
-                }
+                    if (_subScenes.ContainsKey(location))
+                        throw new Exception($"Could not load subScene while already loaded. Scene: {location}");
 
-                subScene = YooAssets.LoadSceneAsync(location, sceneMode, LocalPhysicsMode.None, suspendLoad, priority);
+                    subScene = YooAssets.LoadSceneAsync(location, sceneMode, LocalPhysicsMode.None, suspendLoad, priority);
+                    // The handle must be visible to UnSuspend while the scene is loading.
+                    _subScenes.Add(location, subScene);
 
-                //Fix 这里前置，subScene.IsDone在UnSupendLoad之后才会是true
-                _subScenes.Add(location, subScene);
-
-                if (progressCallBack != null)
-                {
-                    while (!subScene.IsDone && subScene.IsValid)
+                    if (progressCallBack != null)
                     {
-                        progressCallBack.Invoke(subScene.Progress);
-                        await UniTask.Yield();
+                        while (!subScene.IsDone && subScene.IsValid)
+                        {
+                            progressCallBack.Invoke(subScene.Progress);
+                            await UniTask.Yield();
+                        }
+                    }
+                    else
+                    {
+                        await subScene.ToUniTask();
+                    }
+
+                    return subScene.IsValid ? subScene.SceneObject : default;
+                }
+                finally
+                {
+                    _handlingScene.Remove(location);
+                    if (subScene != null && (!subScene.IsValid || subScene.Status == EOperationStatus.Failed))
+                    {
+                        _subScenes.Remove(location);
+                        if (subScene.IsValid)
+                            subScene.Release();
                     }
                 }
-                else
-                {
-                    await subScene.ToUniTask();
-                }
-
-                _handlingScene.Remove(location);
-
-                return subScene.SceneObject;
             }
             else
             {

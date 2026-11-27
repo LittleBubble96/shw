@@ -1,0 +1,6 @@
+<module name="interaction">
+    <enum name="InteractableType" comment="交互类型">
+        <var name="PickupWeapon" value="1" comment="拾取并装备武器" />
+        <var name="OpenChest" value="2" comment="打开补给箱" />
+    </enum>
+</module>

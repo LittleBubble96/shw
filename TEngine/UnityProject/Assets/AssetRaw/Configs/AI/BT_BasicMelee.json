@@ -1,0 +1,16 @@
+{
+  "root": "root",
+  "nodes": [
+    { "id": "root", "type": "PrioritySelector", "children": ["attackBranch", "chaseBranch", "alertBranch", "patrol"] },
+    { "id": "attackBranch", "type": "Sequence", "children": ["canAttack", "attack"] },
+    { "id": "canAttack", "type": "CanAttack" },
+    { "id": "attack", "type": "Attack" },
+    { "id": "chaseBranch", "type": "Sequence", "children": ["hasAlertedTarget", "chase"] },
+    { "id": "hasAlertedTarget", "type": "HasAlertedTarget" },
+    { "id": "chase", "type": "Chase" },
+    { "id": "alertBranch", "type": "Sequence", "children": ["hasNewTarget", "alert"] },
+    { "id": "hasNewTarget", "type": "HasNewTarget" },
+    { "id": "alert", "type": "Alert" },
+    { "id": "patrol", "type": "Patrol" }
+  ]
+}
