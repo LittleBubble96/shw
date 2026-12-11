@@ -301,6 +301,36 @@ public partial class Tables
         m_TbProjectile = new projectile.TbProjectile(await defaultLoaderAsync("projectile_tbprojectile"));
         m_TbProjectile.ResolveRef(this);
     }
+    /// <summary>
+    /// 怪物行为配置
+    /// </summary>
+    private monster.TbMonsterAI m_TbMonsterAI;
+    public monster.TbMonsterAI TbMonsterAI 
+    {
+        get
+        {
+            if (m_TbMonsterAI == null)
+            {
+                m_TbMonsterAI = new monster.TbMonsterAI(defaultLoader("monster_tbmonsterai"));
+                m_TbMonsterAI.ResolveRef(this);
+            }
+            return m_TbMonsterAI;
+        }
+        set
+        {
+            m_TbMonsterAI = value;
+            m_TbMonsterAI.ResolveRef(this);
+        }
+    }
+    public async UniTask TbMonsterAIAsync() 
+    {
+        if (m_TbMonsterAI != null)
+        {
+            return;
+        }
+        m_TbMonsterAI = new monster.TbMonsterAI(await defaultLoaderAsync("monster_tbmonsterai"));
+        m_TbMonsterAI.ResolveRef(this);
+    }
 
     #endregion
 

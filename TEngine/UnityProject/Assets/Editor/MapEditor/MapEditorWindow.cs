@@ -2,10 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using GameConfig.interaction;
-using GameConfig.weapon;
-using GameLogic;
-using Luban;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -17,7 +13,6 @@ namespace JieMao.MapEditing
     internal sealed class MapEditorWindow : EditorWindow
     {
         private const string MenuPath = "Tools/地图编辑器/打开地图编辑器";
-        private const string ConfigFolder = "Assets/AssetRaw/Configs/bytes";
         private static readonly int PanHint = "JieMaoMapEditorPan".GetHashCode();
         private static readonly int PlacementHint = "JieMaoMapEditorPlacement".GetHashCode();
 
@@ -31,13 +26,12 @@ namespace JieMao.MapEditing
             {"WallFrontCorner", "左前转角"}, {"WallFrontCornerRight", "右前转角"},
             {"Tree", "树木"}, {"Bush", "灌木"}, {"HayBale", "草垛"},
             {"Barricade", "矮掩体"}, {"ChestClosed", "宝箱 · 关闭"}, {"ChestOpen", "宝箱 · 打开"},
-            {"WoodCrate", "木箱"}, {"TrainingTargetPoint", "人形靶点位"}, {"MonsterSpawnPoint", "普通怪物点位"}, {"SupplyShelf", "货架"},
+            {"WoodCrate", "木箱"}, {"SupplyShelf", "货架"},
             {"MedicalCabinet", "医药柜"}, {"ToolCabinet", "工具柜"}, {"SmallHouse", "小屋"},
             {"SupplyHall", "大厅 · 带内间"}, {"CornerAssembly", "直墙＋转角"}
         };
 
         [SerializeField] private GameObject selectedPrefab;
-        [SerializeField] private string selectedInteractableId;
         [SerializeField] private bool placing;
         [SerializeField] private bool snap = true;
         [SerializeField] private float gridSize = .16f;
@@ -52,7 +46,6 @@ namespace JieMao.MapEditing
         private VisualElement wallOptions;
         private Button resizeSelectedWall;
         private readonly Dictionary<GameObject, Button> buttons = new Dictionary<GameObject, Button>();
-        private readonly Dictionary<string, (ConfInteractable Config, Button Button, Sprite Sprite)> resourceEntries = new();
 
         [MenuItem(MenuPath)]
         private static void Open()
@@ -120,7 +113,6 @@ namespace JieMao.MapEditing
 
             var sceneActions = Row();
             sceneActions.Add(new Button(() => OpenMapScene(MapEditContent.ScenePath)) { text = "打开 MapEditScene" });
-            sceneActions.Add(new Button(() => OpenMapScene(MapEditContent.TutorialLevelPath)) { text = "打开 Level01" });
             sceneActions.Add(new Button(FrameMap) { text = "看全图" });
             sceneActions.Add(new Button(SaveMap) { text = "保存场景" });
             root.Add(sceneActions);
@@ -193,12 +185,9 @@ namespace JieMao.MapEditing
 
             catalog.Clear();
             buttons.Clear();
-            resourceEntries.Clear();
             AddCategory("地面", "Ground");
             AddCategory("墙体", "Walls");
             AddCategory("物件", "Props");
-            AddCategory("角色点位", "CharacterPoints");
-            AddResourcePoints();
             AddCategory("组合", "Combinations");
             RefreshSelectionStyle();
         }
@@ -226,43 +215,6 @@ namespace JieMao.MapEditing
                 row.Add(button);
                 buttons.Add(prefab, button);
             }
-        }
-
-        private void AddResourcePoints()
-        {
-            var row = AddPaletteSection("资源点");
-            var interactableData = AssetDatabase.LoadAssetAtPath<TextAsset>($"{ConfigFolder}/interaction_tbinteractable.bytes");
-            var weaponData = AssetDatabase.LoadAssetAtPath<TextAsset>($"{ConfigFolder}/weapon_tbweapon.bytes");
-            var template = AssetDatabase.LoadAssetAtPath<GameObject>(
-                $"{MapEditContent.PrefabFolder}/ResourcePoints/WeaponPoint_Pistol.prefab");
-            if (interactableData == null || weaponData == null || template == null)
-            {
-                row.Add(new Label("缺少资源点配置或摆放预制体。"));
-                return;
-            }
-
-            var interactables = new TbInteractable(new ByteBuf(interactableData.bytes));
-            var weapons = new TbWeapon(new ByteBuf(weaponData.bytes));
-            var actorPrefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/AssetRaw/Actor" })
-                .Select(AssetDatabase.GUIDToAssetPath).ToLookup(Path.GetFileNameWithoutExtension, StringComparer.Ordinal);
-            foreach (var entry in interactables.DataList)
-            {
-                if (entry.Type != InteractableType.PickupWeapon)
-                    continue;
-
-                var id = entry.Id;
-                var weapon = weapons.GetOrDefault(entry.WeaponId);
-                var path = weapon == null ? null : actorPrefabs[weapon.PrefabAddress].FirstOrDefault();
-                var prefab = path == null ? null : AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                var sprite = prefab != null && prefab.TryGetComponent<SpriteRenderer>(out var renderer)
-                    ? renderer.sprite : null;
-                var button = CreatePaletteButton(() => Choose(template, id), entry.DisplayName, id, sprite);
-                resourceEntries.Add(id, (entry, button, sprite));
-                row.Add(button);
-            }
-
-            if (!string.IsNullOrEmpty(selectedInteractableId) && !resourceEntries.ContainsKey(selectedInteractableId))
-                StopPlacing();
         }
 
         private VisualElement AddPaletteSection(string label)
@@ -299,10 +251,9 @@ namespace JieMao.MapEditing
             return button;
         }
 
-        private void Choose(GameObject prefab, string interactableId = null)
+        private void Choose(GameObject prefab)
         {
             selectedPrefab = prefab;
-            selectedInteractableId = interactableId;
             placing = true;
             RefreshSelectionStyle();
             SceneView.RepaintAll();
@@ -327,18 +278,10 @@ namespace JieMao.MapEditing
                 item.Value.style.backgroundColor = item.Key == selectedPrefab && placing
                     ? new StyleColor(color)
                     : new StyleColor(StyleKeyword.Null);
-            foreach (var item in resourceEntries)
-                item.Value.Button.style.backgroundColor = placing && item.Key == selectedInteractableId
-                    ? new StyleColor(color)
-                    : new StyleColor(StyleKeyword.Null);
-
             RefreshWallOptions();
             if (placing && selectedPrefab != null)
             {
-                var label = !string.IsNullOrEmpty(selectedInteractableId) &&
-                            resourceEntries.TryGetValue(selectedInteractableId, out var resource)
-                    ? resource.Config.DisplayName : LabelFor(selectedPrefab);
-                status.text = $"正在摆放 {label} · Esc 退出";
+                status.text = $"正在摆放 {LabelFor(selectedPrefab)} · Esc 退出";
             }
             else
             {
@@ -374,8 +317,6 @@ namespace JieMao.MapEditing
 
         private static string LabelFor(GameObject prefab)
         {
-            if (prefab.TryGetComponent<MapResourcePoint>(out var point))
-                return point.EditorLabel;
             return DisplayNames.TryGetValue(prefab.name, out var label) ? label : prefab.name;
         }
 
@@ -412,9 +353,6 @@ namespace JieMao.MapEditing
             var placed = MapEditContent.GetPlacedRoot(scene);
             if (placed != null)
                 MapEditContent.UpdateDrawOrder(placed.gameObject, true);
-            var resources = MapEditContent.GetResourcePointsRoot(scene, false);
-            if (resources != null)
-                MapEditContent.UpdateDrawOrder(resources.gameObject, true);
         }
 
         private static bool CanEdit(SceneView view)
@@ -535,9 +473,7 @@ namespace JieMao.MapEditing
                 return;
 
             var scene = SceneManager.GetActiveScene();
-            var parent = selectedPrefab.TryGetComponent<MapResourcePoint>(out _)
-                ? MapEditContent.GetResourcePointsRoot(scene, true)
-                : MapEditContent.GetPlacedRoot(scene);
+            var parent = MapEditContent.GetPlacedRoot(scene);
             if (parent == null)
             {
                 status.text = "找不到当前地图的摆放容器。";
@@ -555,25 +491,9 @@ namespace JieMao.MapEditing
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(selectedPrefab, parent);
             instance.transform.position = point;
             PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
-            if (!string.IsNullOrEmpty(selectedInteractableId) && instance.TryGetComponent<WeaponResourcePoint>(out var weaponPoint))
-            {
-                var properties = new SerializedObject(weaponPoint);
-                properties.FindProperty("_interactableId").stringValue = selectedInteractableId;
-                properties.ApplyModifiedPropertiesWithoutUndo();
-                instance.name = selectedInteractableId;
-                var preview = instance.GetComponentInChildren<SpriteRenderer>(true);
-                if (preview != null && resourceEntries.TryGetValue(selectedInteractableId, out var resource))
-                {
-                    preview.sprite = resource.Sprite;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(preview);
-                }
-                PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
-            }
             MapWallSizing.Resize(instance, wallLength, true);
             MapEditContent.UpdateDrawOrder(instance, true);
             Undo.RegisterCreatedObjectUndo(instance, "摆放地图元素");
-            if (instance.TryGetComponent<MapResourcePoint>(out _) || instance.TryGetComponent<CharacterSpawnPoint>(out _))
-                Selection.activeGameObject = instance;
             EditorSceneManager.MarkSceneDirty(parent.gameObject.scene);
             return instance;
         }

@@ -22,6 +22,8 @@ public sealed partial class ConfCharacter : Luban.BeanBase
         SkinId = _buf.ReadString();
         MaxHp = _buf.ReadInt();
         MoveSpeed = _buf.ReadFloat();
+        AiId = _buf.ReadString();
+        AiId_Ref = null;
     }
 
     public static ConfCharacter DeserializeConfCharacter(ByteBuf _buf)
@@ -53,12 +55,18 @@ public sealed partial class ConfCharacter : Luban.BeanBase
     /// 移动速度（单位/秒）
     /// </summary>
     public readonly float MoveSpeed;
+    /// <summary>
+    /// AI ID（站桩和玩家可留空）
+    /// </summary>
+    public readonly string AiId;
+    public monster.ConfMonsterAI AiId_Ref;
    
     public const int __ID__ = 1092476480;
     public override int GetTypeId() => __ID__;
 
     public  void ResolveRef(Tables tables)
     {
+        AiId_Ref = tables.TbMonsterAI.GetOrDefault(AiId);
     }
 
     public override string ToString()
@@ -70,6 +78,7 @@ public sealed partial class ConfCharacter : Luban.BeanBase
         + "skinId:" + SkinId + ","
         + "maxHp:" + MaxHp + ","
         + "moveSpeed:" + MoveSpeed + ","
+        + "aiId:" + AiId + ","
         + "}";
     }
 }

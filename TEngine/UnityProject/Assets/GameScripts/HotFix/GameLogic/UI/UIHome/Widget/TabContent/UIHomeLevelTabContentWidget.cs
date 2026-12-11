@@ -73,6 +73,7 @@ namespace GameLogic.UI
         private void RefreshText()
         {
             _playBtnName.text = LocalizationHelper.GetLocalText(LanguageKey.start_game_btn);
+            _enterLevelBtnName.text = "进入家园";
             SetLevelName();
             _gameCenterText.text = LocalizationHelper.GetLocalText(LanguageKey.home_social);
             _shareText.text = LocalizationHelper.GetLocalText(LanguageKey.home_share);
@@ -105,10 +106,12 @@ namespace GameLogic.UI
 
             _enterLevelBtn.Enable = false;
             EnableBtn(false);
-            _enterLevelBtnName.text = "加载关卡…";
+            _enterLevelBtnName.text = "正在进入家园…";
             try
             {
-                await BattleSession.EnterLevelAsync(1);
+                var scene = await GameModule.Scene.LoadSceneAsync("Homestead01", UnityEngine.SceneManagement.LoadSceneMode.Additive);
+                if (!scene.isLoaded)
+                    throw new System.InvalidOperationException("Could not load Homestead01.");
             }
             catch (System.Exception exception)
             {

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using GameLogic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,7 +10,6 @@ namespace JieMao.MapEditing
     internal static class MapEditContent
     {
         internal const string ScenePath = "Assets/Scenes/MapEditScene.unity";
-        internal const string TutorialLevelPath = "Assets/AssetRaw/Scenes/Level01.unity";
         internal const string AssetFolder = "Assets/AssetRaw/Map/Tutorial";
         internal const string PrefabFolder = AssetFolder + "/Prefabs";
         internal const string CombinationFolder = PrefabFolder + "/Combinations";
@@ -87,23 +85,6 @@ namespace JieMao.MapEditing
             return FindMapRoot(scene)?.Find("Placed");
         }
 
-        internal static Transform GetResourcePointsRoot(Scene scene, bool create)
-        {
-            var root = FindMapRoot(scene);
-            if (root == null)
-                return null;
-
-            var points = root.Find("ResourcePoints");
-            if (points != null || !create)
-                return points;
-
-            var group = new GameObject("ResourcePoints");
-            SceneManager.MoveGameObjectToScene(group, scene);
-            group.transform.SetParent(root, false);
-            Undo.RegisterCreatedObjectUndo(group, "创建资源点容器");
-            return group.transform;
-        }
-
         private static Transform FindMapRoot(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)
@@ -111,7 +92,7 @@ namespace JieMao.MapEditing
 
             foreach (var root in scene.GetRootGameObjects())
             {
-                if (root.GetComponent<LevelRoot>() != null || (scene.path == ScenePath && root.name == "Map"))
+                if (scene.path == ScenePath && root.name == "Map")
                     return root.transform;
             }
             return null;
@@ -214,7 +195,6 @@ namespace JieMao.MapEditing
             Place("Props/MedicalCabinet", placed, Pixel(1082, 738), "MedicalCabinet");
             Place("Props/WoodCrate", placed, Pixel(1234, 783), "MedicalCrate");
 
-            Place("CharacterPoints/TrainingTargetPoint", placed, Pixel(272, 358));
             Place("Props/Barricade", placed, Pixel(210, 439), "TrainingBarrierLeft");
             Place("Props/Barricade", placed, Pixel(351, 439), "TrainingBarrierRight");
             Place("Ground/ExtractionMarker", placed, Pixel(1387, 176));
