@@ -26,10 +26,62 @@ namespace GameLogic
         private readonly Plane[] planes = new Plane[6];
         private readonly Dictionary<Mesh, Vector3[]> rockGeometry = new Dictionary<Mesh, Vector3[]>();
         private Vector3 lastCameraPosition;
+        private readonly List<Plant> plants = new List<Plant>();
+        private float windTime;
+
+        private sealed class Plant
+        {
+            public Transform root;
+            public Quaternion rest;
+            public float bend, velocity, side;
+        }
+
+        private void RegisterPlants(Transform group)
+        {
+            foreach (Transform root in group)
+                plants.Add(new Plant { root = root, rest = root.localRotation });
+        }
+
+        private float Breeze(Vector3 position)
+        {
+            float phase = windTime - .28f * position.x - .12f * position.z;
+            float gust = Mathf.Pow(.5f + .5f * Mathf.Cos(phase), 4f);
+            return (.14f + gust) * Mathf.Sin(3.4f * phase);
+        }
+
+        private void AnimatePlants(Vector3 player, float dt)
+        {
+            windTime += dt;
+            foreach (var plant in plants)
+            {
+                Vector3 position = plant.root.position;
+                Vector3 away = position - player;
+                away.y = 0f;
+                float weight = Mathf.Clamp01(1f - away.sqrMagnitude / (.48f * .48f));
+                if (weight <= 0f) plant.side = 0f;
+                else if (plant.side == 0f) plant.side = Mathf.Sign(away.x);
+
+                // Damped spring, integrated in small steps so a slow frame cannot kick the board over.
+                float target = -plant.side * weight * 32f;
+                if (weight > 0f || Mathf.Abs(plant.bend) + Mathf.Abs(plant.velocity) > .01f)
+                {
+                    for (float left = Mathf.Min(dt, .1f); left > 0f; left -= .016f)
+                    {
+                        float h = Mathf.Min(left, .016f);
+                        plant.velocity += ((target - plant.bend) * 360f - plant.velocity * 19f) * h;
+                        plant.bend += plant.velocity * h;
+                    }
+                }
+                float angle = plant.bend + 5f * Breeze(position);
+                plant.root.localRotation = plant.rest * Quaternion.AngleAxis(angle, Vector3.forward);
+            }
+        }
 
         public MeadowBoardEntrance(Transform meadow, Camera camera)
         {
             GeometryUtility.CalculateFrustumPlanes(camera, planes);
+            RegisterPlants(meadow.Find("GrassTuft Group"));
+            RegisterPlants(meadow.Find("Wildflowers Group"));
             Register(meadow.Find("PlumTree Group"), true);
             Register(meadow.Find("MossRock Group"), false);
             lastCameraPosition = camera.transform.position;
@@ -67,9 +119,10 @@ namespace GameLogic
             }
         }
 
-        public void Update(Camera camera, float deltaTime)
+        public void Update(Camera camera, float deltaTime, Vector3 player)
         {
             GeometryUtility.CalculateFrustumPlanes(camera, planes);
+            AnimatePlants(player, deltaTime);
             Vector3 travel = Vector3.ProjectOnPlane(camera.transform.position - lastCameraPosition, Vector3.up);
             lastCameraPosition = camera.transform.position;
             Vector3 screenRight = Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized;
@@ -101,7 +154,13 @@ namespace GameLogic
                     board.visible = true;
                     board.renderer.enabled = true;
                 }
-                if (board.elapsed >= board.duration) continue;
+                if (board.elapsed >= board.duration)
+                {
+                    if (board.tree)
+                        board.visual.rotation = board.upright * Quaternion.AngleAxis(
+                            1.4f * Breeze(board.restPosition), Vector3.forward);
+                    continue;
+                }
 
                 board.elapsed = Mathf.Min(board.elapsed + deltaTime, board.duration);
                 float t = board.elapsed / board.duration;

@@ -151,9 +151,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ac69d0e3a458ff44bdfa5359f40bd6f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 2
-  runSpeedMultiplier: 1.7
-  joystickRunThreshold: 0.75
+  minWalkSpeed: 1.2
+  speed: 2.2
+  runSpeed: 3.4
+  joystickRunThreshold: 0.78
+  blinks:
+  - open: {fileID: 21300000, guid: 88940c5778308804aa861cc21b36aa55, type: 3}
+    half: {fileID: 21300000, guid: 3d6e62fd143b004efd9def1cc7542d7d, type: 3}
+    closed: {fileID: 21300000, guid: 037520edc691eefc8128289b93c7afb8, type: 3}
+  - open: {fileID: 21300000, guid: ea0015a13ab765a459174bd70cb03d26, type: 3}
+    half: {fileID: 21300000, guid: e7935de09e423219cef58572a7959c70, type: 3}
+    closed: {fileID: 21300000, guid: 1fbe5af5c14de377a94a99750a4c836c, type: 3}
+  - open: {fileID: 21300000, guid: 8e46301bf43539d49afb971541e0a569, type: 3}
+    half: {fileID: 21300000, guid: 81426c8183b9f6e94ab1a5d3a7d46c63, type: 3}
+    closed: {fileID: 21300000, guid: de4440a8637bfe9ec749c480830c25d8, type: 3}
+  - open: {fileID: 21300000, guid: fa33fdd0652aadf4bbe3db8f5010d592, type: 3}
+    half: {fileID: 21300000, guid: 26c714a0c9b9d88e9befd8846e00d7db, type: 3}
+    closed: {fileID: 21300000, guid: 8c79ab6f756e375c8fba058c976c5ba3, type: 3}
+  - open: {fileID: 21300000, guid: a73a568e5b3aeee47bb99bbc77cb00a0, type: 3}
+    half: {fileID: 21300000, guid: 4a8d406a9604f0db9fa34f77ef92b2ef, type: 3}
+    closed: {fileID: 21300000, guid: 9aad4d0b591ba7228ecac06f49c17906, type: 3}
+  - open: {fileID: 21300000, guid: b2ba3745feb0b0c44a5e53dfa2217f93, type: 3}
+    half: {fileID: 21300000, guid: 41b89cf2a0210ca49cc9c5405d9d01ae, type: 3}
+    closed: {fileID: 21300000, guid: 819fcf352b3bbb5ca2aec09f270f3aea, type: 3}
+  effects:
+  - {fileID: 21300000, guid: a4ca50eb11ab3ea9d0114fcf427d11c5, type: 3}
+  - {fileID: 21300000, guid: 799cf0d3b577ddb7d7fc9492a214adb9, type: 3}
+  - {fileID: 21300000, guid: aaf4b03bebdd5476d8f32f699fdc31c4, type: 3}
+  - {fileID: 21300000, guid: e58688b7b580c19b2ae64c2675c29501, type: 3}
+  - {fileID: 21300000, guid: 9084683467e4bc2045595e981799ed73, type: 3}
+  - {fileID: 21300000, guid: 38d87d2b1a5f717a17e633cfc93bc16f, type: 3}
+  - {fileID: 21300000, guid: 6cb109c57753b017718deac295e90384, type: 3}
+  - {fileID: 21300000, guid: dfa071565fdb74c485de026036ffc416, type: 3}
   joystickPrefab: {fileID: 7393265319395645151, guid: d0fff32431814f06bef7c993aac8ee05, type: 3}
 --- !u!115 &980311507
 MonoScript:

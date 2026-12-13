@@ -9,7 +9,7 @@ namespace GameLogic.UI
         private RectTransform _pad;
         private RectTransform _handle;
         private const int NoPointer = int.MinValue;
-        private const float DeadZone = .12f;
+        internal const float DeadZone = .12f;
 
         internal Vector2 Direction { get; private set; }
         internal float Deflection { get; private set; }
