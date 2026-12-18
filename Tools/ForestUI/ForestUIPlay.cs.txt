@@ -1,0 +1,109 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using ForestMap;
+using Object=UnityEngine.Object;
+[InitializeOnLoad]
+static class ForestUIPlay
+{
+    static int stage,cycle;
+    static double start,next;
+    static bool solo=>Environment.GetCommandLineArgs().Contains("-forestSolo");
+    static ForestUIPlay(){if(SessionState.GetBool("ForestUITest",false))EditorApplication.update+=Tick;}
+    public static void Run()
+    {
+
+        ForestPrefabBuilder.Run();
+        ForestMap.Editor.MapWorldChecks.Run();
+        EditorSceneManager.OpenScene(solo?"Assets/AssetRaw/Scenes/MeadowMap.unity":"Assets/Scenes/main.unity");
+        SessionState.SetBool("ForestUITest",true);EditorApplication.EnterPlaymode();
+    }
+    static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
+    static void Capture(ForestHudView v,ForestLevel l,string name)
+    {
+        var canvas=v.GetComponent<Canvas>().rootCanvas;
+        Debug.Log("HUD layout "+Screen.width+"x"+Screen.height+" canvas "+canvas.renderMode+" safe "+v.m_safeRoot.rect+" scale "+v.m_safeRoot.lossyScale);
+        var cam=l.GetComponent<Camera>();
+        var ui=canvas.worldCamera;
+        var mode=canvas.renderMode;
+        if(!ui){ui=new GameObject("Capture").AddComponent<Camera>();ui.clearFlags=CameraClearFlags.Depth;ui.cullingMask=1<<5;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=ui;}
+        var rt=RenderTexture.GetTemporary(cycle==1?1600:1280,720,24);
+        cam.targetTexture=rt;ui.targetTexture=rt;
+        Canvas.ForceUpdateCanvases();
+        v.SendMessage("Layout");
+        v.m_miniMap.SendMessage("LateUpdate");
+        Canvas.ForceUpdateCanvases();cam.Render();ui.Render();
+        if (!solo) Check(Mathf.Abs(v.m_safeRoot.rect.width-rt.width*900f/rt.height)<1f, "Safe area ratio");
+        Debug.Log("HUD RT "+v.m_safeRoot.rect+" "+canvas.pixelRect+" "+v.transform.localScale);
+        RenderTexture.active=rt;
+        var im=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+        im.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);im.Apply();
+        System.IO.File.WriteAllBytes("Library/Forest"+name+".png",im.EncodeToPNG());
+        cam.targetTexture=null;ui.targetTexture=null;RenderTexture.active=null;RenderTexture.ReleaseTemporary(rt);
+        Object.Destroy(im);
+        if(mode==RenderMode.ScreenSpaceOverlay){canvas.renderMode=mode;canvas.worldCamera=null;Object.Destroy(ui.gameObject);}
+    }
+    static void Tick()
+    {
+        if(!EditorApplication.isPlaying)return;
+        var now=EditorApplication.timeSinceStartup;if(start==0)start=now;
+        if(now<next)return;
+        try{
+            Check(now-start<65,"timeout");
+            var l=Object.FindObjectOfType<ForestLevel>();
+            var v=Object.FindObjectOfType<ForestHudView>();
+            var btn=GameObject.Find("m_btnEnterLevel");
+            if(solo&&stage==0)stage=1;
+            switch(stage){
+                case 0:
+                    if(!btn || now-start<3)return;
+                    Check(!v&&!l,"stale window");
+                    if(cycle==2){Finish();return;}
+                    btn.GetComponent<Button>().onClick.Invoke();break;
+                case 1:
+                    if(!v||!l||!l.Ready||btn||now-start<1)return;
+                    Check(v.m_menuRoot.activeInHierarchy,"menu missing"); 
+                    Check(v.transform.localScale.x>0,"scale");
+                    var rc=v.GetComponent<GraphicRaycaster>();
+                    var hits=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+                    rc.Raycast(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(rc.eventCamera,v.m_build.transform.position)},hits);
+                    Check(hits.Count>0 && hits[0].gameObject.GetComponentInParent<Button>()==v.m_build,"build raycast");
+                    if(cycle==0)Capture(v,l,solo?"SoloLive":"Live");
+                    v.m_preview=true;v.Bind(l);v.m_build.onClick.Invoke();break;
+                case 2:
+                    Check(v.m_buildRoot.gameObject.activeInHierarchy,"catalog missing");
+                    v.m_cards[1].onClick.Invoke();break;
+                case 3:
+                    Check(v.m_tipRoot.gameObject.activeInHierarchy&&v.m_tipKeys.text.Contains("工作岗位"),"tooltip");
+                    Capture(v,l,cycle==1?"WideTip":"Tip");
+                    v.m_tabs[4].onClick.Invoke();
+                    v.m_cards[4].onClick.Invoke();v.m_choose.onClick.Invoke();
+                    l.SelectCell(Vector2Int.left);break;
+                case 4:
+                    Check(v.m_action.interactable&&v.m_actionLabel.text=="确认建造","placement");
+                    if(cycle==0)Capture(v,l,solo?"SoloBuild":"Build");
+                    v.m_action.onClick.Invoke();
+                    Check(l.Game.Sites.ContainsKey(Vector2Int.left),"build");break;
+                case 5:
+                    v.m_action.onClick.Invoke();Check(!l.Game.Sites.ContainsKey(Vector2Int.left),"remove");
+                    v.m_showLayers.onClick.Invoke();v.m_grid.onClick.Invoke();Check(l.showGrid,"grid");
+                    v.m_grid.onClick.Invoke();v.m_showLayers.onClick.Invoke();v.m_home.onClick.Invoke();
+                    v.Bind(l); break;
+                case 6:
+                    Capture(v,l,cycle==1?"WideMain":"Main");
+                    Check(l.Command(Vector2Int.zero),"walk");break;
+                case 7:
+                    if(l.Explorer.Cell!=Vector2Int.zero)return;
+                    v.m_settings.onClick.Invoke();v.m_restart.onClick.Invoke();Check(l.seed==43,"restart");break;
+                case 8:
+                    if(solo){Finish();return;}
+                    v.m_settings.onClick.Invoke();v.m_exit.onClick.Invoke();cycle++;stage=-1;break;
+            }
+            Debug.Log("HUD STEP "+cycle+" "+stage);stage++;next=now+.55;
+        }catch(Exception e){Debug.LogException(e);SessionState.EraseBool("ForestUITest");EditorApplication.Exit(1);}
+    }
+    static void Finish(){Debug.Log("FOREST UI PLAY PASS");SessionState.EraseBool("ForestUITest");EditorApplication.Exit(0);}
+}

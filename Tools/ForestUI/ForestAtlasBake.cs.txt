@@ -1,0 +1,74 @@
+using UnityEditor;
+using UnityEngine;
+using System.Collections.Generic;
+using System.IO;
+public static class ForestAtlasBake
+{
+    const string PathName="Assets/AssetRaw/UI/Forest/ForestSprites.png";
+    static Texture2D atlas;
+    static List<SpriteMetaData> sprites=new();
+    static void Add(string name,int x,int y,int w,int h,int edge=0)
+    {
+        sprites.Add(new SpriteMetaData{name=name,rect=new Rect(x,y,w,h),pivot=Vector2.one*.5f,border=Vector4.one*edge});
+    }
+    public static void Run()
+    {
+        atlas=new Texture2D(512,512,TextureFormat.RGBA32,false);
+        atlas.SetPixels32(new Color32[512*512]);
+        var src=new Texture2D(2,2);
+        src.LoadImage(File.ReadAllBytes("Library/ForestSource.png"));
+        var names="Food Wood Stone Iron People Hammer Residents Village Bag Faction House Farm Lumber Quarry Tower Warehouse Tree Bell Layers Home Gear Sun Map Walk Eye".Split(' ');
+        int[] xs={10,263,505,747,998,1254},ys={5,260,508,742,990,1254};
+        int x=2,y=2,row=0;
+        for(int i=0;i<25;i++)
+        {
+            int l=2000,b=2000,r=0,t=0;
+            for(int u=xs[i%5];u<xs[i%5+1];u++)
+            for(int v=ys[i/5];v<ys[i/5+1];v++)
+            {
+                int a=src.height-1-v;
+                if(src.GetPixel(u,a).a<.35f)continue;
+                l=Mathf.Min(l,u);r=Mathf.Max(r,u);b=Mathf.Min(b,a);t=Mathf.Max(t,a);
+            }
+            float scale=(i<5?48:i<10?82:i<16?96:i==16?84:52)/(float)Mathf.Max(r-l+1,t-b+1);
+            int w=Mathf.RoundToInt((r-l+1)*scale),h=Mathf.RoundToInt((t-b+1)*scale);
+            if(x+w>510){x=2;y+=row+5;row=0;}
+            for(int u=0;u<w;u++)
+            for(int v=0;v<h;v++)
+            {
+                var c=Color.clear;float alpha=0;
+                for(int j=0;j<4;j++)for(int k=0;k<4;k++){
+                    var p=src.GetPixelBilinear((l+(u+(j+.5f)/4)/scale)/src.width,(b+(v+(k+.5f)/4)/scale)/src.height);
+                    c+=p*p.a;alpha+=p.a;
+                }
+                if(alpha<1)continue;
+                c/=alpha;c.a=alpha/16;atlas.SetPixel(x+u,y+v,c);
+            }
+            Add(names[i],x,y,w,h);x+=w+5;row=Mathf.Max(h,row);
+        }
+        y+=row+5;
+        if(y+68>512) throw new System.Exception("Overflow "+y);
+        for(int i=0;i<5;i++){
+            x=2+72*i;
+            float radius=i==2?31:i==4?6:17;
+            for(int u=0;u<64;u++)for(int v=0;v<64;v++){
+                var q=new Vector2(Mathf.Abs(u-31.5f),Mathf.Abs(v-31.5f))-Vector2.one*(31-radius);
+                float d=radius-Vector2.Max(q,Vector2.zero).magnitude-Mathf.Min(Mathf.Max(q.x,q.y),0);
+                string col=i==4?"FFFFFF":d<1.3f?(i==3?"C67913":"925B2B"):d<2.7f?"FFE8AF":d<4?"DDA866":i==1?"44632D":i==3?"FFE596":"FFEAC0";
+                ColorUtility.TryParseHtmlString("#"+col,out var c);
+                if(i!=4 && d>=4)c*=1+(Mathf.Clamp(v,20,44)-32)*.003f;
+                c.a=Mathf.Clamp01(d+.5f);
+                atlas.SetPixel(x+u,y+v,c);
+            }
+            Add(new[]{"Paper","Green","Round","Selected","Fill"}[i],x,y,64,64,i==2?0:i==4?8:21);
+        }
+        File.WriteAllBytes(PathName,atlas.EncodeToPNG());
+        AssetDatabase.ImportAsset(PathName);
+        var imp=(TextureImporter)AssetImporter.GetAtPath(PathName);
+        imp.textureType=TextureImporterType.Sprite;imp.spriteImportMode=SpriteImportMode.Multiple;
+        imp.mipmapEnabled=false;imp.alphaIsTransparency=true;imp.spritePixelsPerUnit=100;
+        imp.textureCompression=TextureImporterCompression.CompressedHQ;
+        imp.spritesheet=sprites.ToArray();imp.SaveAndReimport();
+        Debug.Log("FOREST ATLAS "+sprites.Count+" height "+(y+64));
+    }
+}
