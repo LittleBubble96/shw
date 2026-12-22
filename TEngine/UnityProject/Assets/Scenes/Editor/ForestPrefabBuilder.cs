@@ -1,4 +1,5 @@
 using System.Linq;
+using TMPro;
 using ForestMap;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,7 +10,7 @@ public static class ForestPrefabBuilder
 {
     const string Folder="Assets/AssetRaw/UI/Forest/";
     static Dictionary<string,Sprite> sprites;
-    static Font font;
+    static TMP_FontAsset font;
     static readonly Vector2 C=new(.5f,.5f), TL=new(0,1), TR=new(1,1), BL=Vector2.zero, BR=new(1,0), T=new(.5f,1), B=new(.5f,0);
     static RectTransform Node(Transform parent,string name,Vector2 anchor,float x,float y,float w,float h,Vector2? pivot=null)
     {
@@ -41,17 +42,12 @@ public static class ForestPrefabBuilder
         var rt=Node(parent,"bg",C,0,0,0,0);Stretch(rt);
         return Paint(rt,art,true);
     }
-    static Text Label(Transform parent,string text,float x,float y,float w,float h,int size=26,string name="text")
+    static TextMeshProUGUI Label(Transform parent,string text,float x,float y,float w,float h,int size=26,string name="text")
     {
-        // TEngine's shared canvas is 750 units wide. Supersample labels independently of the map.
-        const int density=2;
-        var t=Node(parent,name,C,x,y,w*density,h*density).gameObject.AddComponent<Text>();
-        t.rectTransform.localScale=Vector3.one/density;
-        size*=density;
-        t.font=font;t.fontSize=size;t.text=text;t.alignment=TextAnchor.MiddleCenter;
+        var t=Node(parent,name,C,x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
+        t.font=font;t.fontSize=size;t.text=text;t.alignment=TextAlignmentOptions.Center;
         t.color=new Color(.29f,.145f,.047f);t.raycastTarget=false;
-        t.resizeTextForBestFit=true;t.resizeTextMinSize=Mathf.Max(30,size-12);
-        t.resizeTextMaxSize=size;
+        t.enableAutoSizing=true;t.fontSizeMin=Mathf.Max(15,size-6);t.fontSizeMax=size;
         return t;
     }
     static Button Btn(Transform parent,string name,Vector2 a,float x,float y,float w,float h,string label="",string art="Paper")
@@ -73,7 +69,7 @@ public static class ForestPrefabBuilder
         Icon(b.transform,key,0,0,40,40);
         return b;
     }
-    static Text Title(Transform root,string value,bool close=true)
+    static TextMeshProUGUI Title(Transform root,string value,bool close=true)
     {
         var row=Node(root,"titleRoot",T,0,-42,root.GetComponent<RectTransform>().sizeDelta.x-24,60);
         Back(row,"Green");
@@ -86,14 +82,15 @@ public static class ForestPrefabBuilder
     public static void Run()
     {
         sprites=AssetDatabase.LoadAllAssetsAtPath(Folder+"ForestSprites.png").OfType<Sprite>().ToDictionary(s=>s.name);
-        font=AssetDatabase.LoadAssetAtPath<Font>(Folder+"ForestText.ttf");
-        if(!font)throw new System.Exception("Missing ForestText");
+        font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/AssetRaw/Fonts/ResourceHanRoundedCN-Medium SDF.asset");
+        if(!font)throw new System.Exception("Missing forest TMP font");
         var host=new GameObject("UI Preview",typeof(RectTransform),typeof(Canvas));
         var root=Node(host.transform,"UIForestMain",C,0,0,1600,900);
         var go=root.gameObject;
         go.AddComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
         go.AddComponent<GraphicRaycaster>();
         var v=go.AddComponent<ForestHudView>();
+        v.m_residentFont=font;
         var safe=v.m_safeRoot=Node(root,"m_safeRoot",C,0,0,1600,900);
         v.m_normal=sprites["Paper"];v.m_green=sprites["Green"];v.m_selected=sprites["Selected"];
         var civ=Node(safe,"civilizationRoot",TL,16,-16,290,142,TL);
@@ -242,14 +239,12 @@ public static class ForestPrefabBuilder
         v.m_closeTip=Close(tip,"closeTip");
         var description=Node(tip,"infoRoot",C,0,0,308,242);
         v.m_tipBody=Label(description,"",0,99,308,40,23,"m_description");
-        v.m_tipKeys=Label(description,"",-94,-22,116,197,23,"m_keys");
-        v.m_tipValues=Label(description,"",58,-22,188,197,23,"m_values");
-        v.m_tipKeys.alignment=TextAnchor.UpperLeft;
-        v.m_tipValues.alignment=TextAnchor.UpperRight;
+        v.m_tipValues=Label(description,"",0,-22,308,197,23,"m_values");
+        v.m_tipValues.alignment=TextAlignmentOptions.Top;
         v.m_tipValues.color=new Color(.19f,.32f,.13f);
-        v.m_tipKeys.lineSpacing=v.m_tipValues.lineSpacing=1.36f;
+        v.m_tipValues.lineSpacing=12f;
         v.m_choose=Btn(tip,"choose",B,0,48,294,63,"选择位置","Green");
-        v.m_chooseLabel=v.m_choose.GetComponentInChildren<Text>();
+        v.m_chooseLabel=v.m_choose.GetComponentInChildren<TextMeshProUGUI>();
         bar.gameObject.SetActive(false);
     }
     static void Detail(ForestHudView v,RectTransform safe)
@@ -259,8 +254,16 @@ public static class ForestPrefabBuilder
         v.m_closeDetail=Close(detail,"closeDetail");
         v.m_icon=Icon(detail,"Village",0,92,215,167,"m_icon");
         v.m_body=Label(detail,"",0,-76,286,164,25,"m_body");
+        var crew=Node(detail,"m_crewRoot",C,0,-78,306,166);
+        v.m_crewRoot=crew.gameObject;
+        v.m_siteOutput=Label(crew,"",0,61,293,44,23,"m_output");
+        v.m_crewMinus=Btn(crew,"crewMinus",C,-105,2,74,64,"-","Green");
+        v.m_crewCount=Label(crew,"",0,2,126,55,30,"m_staff");
+        v.m_crewPlus=Btn(crew,"crewPlus",C,105,2,74,64,"+","Green");
+        v.m_crewIdle=Label(crew,"",0,-60,292,48,22,"m_idle");
+        crew.gameObject.SetActive(false);
         v.m_action=Btn(detail,"action",B,0,54,274,68,"移动","Green");
-        v.m_actionLabel=v.m_action.GetComponentInChildren<Text>();
+        v.m_actionLabel=v.m_action.GetComponentInChildren<TextMeshProUGUI>();
         detail.gameObject.SetActive(false);
     }
 }

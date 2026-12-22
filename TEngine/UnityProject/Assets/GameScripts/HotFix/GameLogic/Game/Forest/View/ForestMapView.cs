@@ -122,7 +122,7 @@ namespace ForestMap
                         break;
                 }
             }
-            actors=new MapActors(Game,scenery.transform,house,watchtower,baiLu,walkFrames,shadow);
+            actors=new MapActors(Game,scenery.transform,SiteSprite,baiLu,walkFrames,shadow);
             actors.Pose(HexGrid.Center(Explorer.Cell),Vector2.zero);
             fog?.Dispose();
             fog=new FogView(radius,paper);

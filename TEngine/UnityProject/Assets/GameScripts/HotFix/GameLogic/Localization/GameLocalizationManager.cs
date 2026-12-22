@@ -110,7 +110,9 @@ namespace GameLogic.Localization
         /// </summary>
         /// <param name="key">多语言 Key，从 LanguageKey 常量类获取</param>
         /// <returns>翻译后的文本，找不到则返回 key 本身</returns>
-        public string GetText(string key)
+        public string GetText(string key) => GetTextAtIndex(key, CurrentLanguageIndex);
+
+        public static string GetTextAtIndex(string key, int languageIndex)
         {
             if (string.IsNullOrEmpty(key))
                 return string.Empty;
@@ -129,13 +131,13 @@ namespace GameLogic.Localization
                 return key;
             }
 
-            if (CurrentLanguageIndex < 0 || CurrentLanguageIndex >= entry.Value.Length)
+            if (languageIndex < 0 || languageIndex >= entry.Value.Length)
             {
-                Log.Warning($"[GameLocalization] 语言索引 {CurrentLanguageIndex} 超出 {key} 的值数组范围。");
+                Log.Warning($"[GameLocalization] 语言索引 {languageIndex} 超出 {key} 的值数组范围。");
                 return key;
             }
 
-            return entry.Value[CurrentLanguageIndex] ?? key;
+            return entry.Value[languageIndex] ?? key;
         }
 
         #endregion

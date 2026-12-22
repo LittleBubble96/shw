@@ -10,7 +10,7 @@ namespace GameLogic
         protected override void OnRefresh() => m_view.Bind((ForestLevel)UserDatas[0]);
         protected override void OnClose()
         {
-            m_view.Unbind();
+            if (m_view) m_view.Unbind();
             base.OnClose();
         }
     }

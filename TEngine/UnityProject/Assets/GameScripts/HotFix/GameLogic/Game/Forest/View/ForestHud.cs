@@ -18,11 +18,11 @@ namespace ForestMap
             if(Sight.At(cell)==Visibility.Remembered) owner="上次所见 · "+owner;
             string resource=stock.Amount>0 ? $"   {ResourceNames[(int)stock.Kind]} {stock.Amount}" : "";
             info=$"{owner}   {LandNames[(int)land.Kind]}{(Rivers.IsRiparian(cell)?"·临河":"")}  {land.Elevation}m   {cell}{resource}";
-            if(memory.Sites.TryGetValue(cell,out var site))
-                info+=(site.Kind==SiteKind.Village ? "  村庄" : "  瞭望塔")+$"  视野 {site.Range}";
+            if(memory.Sites.TryGetValue(cell,out var site)) info+=$"  视野 {site.Range}";
         }
 
-        internal bool Placing { get; private set; }
+        internal SiteKind? Placement { get; private set; }
+        internal bool Placing => Placement.HasValue;
         internal string Info => info;
         internal Vector2Int Selection => selection;
         internal bool Commanding => commanding;
@@ -51,23 +51,24 @@ namespace ForestMap
         internal void Focus(Vector2 point) => transform.position = new Vector3(point.x, point.y, -10);
         internal void ClearSelection()
         {
-            commanding = Placing = false;
+            commanding = false;
+            Placement = null;
             if (!session.Moving) SelectCell(new Vector2Int(100,100));
         }
-        internal void BeginPlacement()
+        internal void BeginPlacement(SiteKind kind)
         {
             ClearSelection();
-            Placing = true;
+            Placement = kind;
         }
-        internal void Tower()
+        internal void ApplySite()
         {
-            if (!session.ToggleTower(selection)) return;
-            Placing = false;
+            if (!session.ApplySite(selection,Placement)) return;
+            Placement = null;
             SelectCell(selection);
         }
         internal void ScoutAction()
         {
-            Placing = false;
+            Placement = null;
             if (session.Moving) selection = session.StopAfterStep();
             else if (commanding) commanding = false;
             else

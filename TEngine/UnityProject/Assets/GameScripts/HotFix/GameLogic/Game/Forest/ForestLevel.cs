@@ -19,7 +19,14 @@ namespace ForestMap
         public MapWorld Game => session?.World;
         public Scout Explorer => session.Explorer;
         Vision Sight => Game.Sight(MapWorld.Player);
-        [Range(0,12)] public int villageSight=3, towerSight=4;
+        public Sprite farm, lumberMill, quarry, homeSprite;
+        internal Sprite SiteSprite(SiteKind kind) => kind switch
+        {
+            SiteKind.Village => house, SiteKind.Watchtower => watchtower,
+            SiteKind.Farm => farm, SiteKind.LumberMill => lumberMill, SiteKind.Quarry => quarry,
+            SiteKind.Home => homeSprite,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(kind))
+        };
         [Range(1,12)] public int scoutSight=2;
         [Range(1,10)] public float speed=4.2f;
         static Color BorderColor(int id)
@@ -64,12 +71,25 @@ namespace ForestMap
         public bool Ready { get; private set; }
         internal System.Action ReturnHome, RestoreCamera;
         internal System.Func<Vector2,bool> BlocksPointer;
+        internal System.Action VillageSelected;
+        internal int LanguageIndex
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (Standalone) return previewLanguage;
+#endif
+                return GameLogic.Localization.GameLocalizationManager.Instance.CurrentLanguageIndex;
+            }
+        }
 
 #if UNITY_EDITOR
+        [Range(0,1)] public int previewLanguage;
+        internal bool Standalone { get; private set; }
         // Direct scene play shares the shipped window without starting the launcher.
         void Start()
         {
-            if (gameObject.scene.name != "MeadowMap" || UnityEngine.SceneManagement.SceneManager.sceneCount != 1) return;
+            if (!Standalone) return;
             var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AssetRaw/UI/Forest/UIForestMain.prefab");
             var hud = Instantiate(prefab);
             hud.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -81,6 +101,10 @@ namespace ForestMap
 
         void Awake()
         {
+#if UNITY_EDITOR
+            Standalone = gameObject.scene.name=="MeadowMap" && UnityEngine.SceneManagement.SceneManager.sceneCount==1;
+            if (Standalone) ConfigSystem.Instance.LoadEditor();
+#endif
             // The main scene keeps its listener while the map loads and unloads.
             var listener = GetComponent<AudioListener>();
             foreach (var other in FindObjectsOfType<AudioListener>())
@@ -123,7 +147,7 @@ namespace ForestMap
         {
             UnbindSession();
             commanding=false;
-            session = new ForestSession(radius, seed, villageSight, scoutSight, towerSight);
+            session = new ForestSession(radius, seed, scoutSight, ConfigSystem.Instance.Tables.TbForestBuilding);
             memory = Game.Memory(MapWorld.Player);
             Populate();
             Sight.Changed+=RefreshVision;
@@ -133,7 +157,7 @@ namespace ForestMap
 
         void Home()
         {
-            Placing = false;
+            Placement = null;
             mapCamera.Home();
             commanding=false;
             if(!session.Moving) SelectCell(new Vector2Int(100,100));
@@ -162,12 +186,19 @@ namespace ForestMap
                 Command(cell);
                 return;
             }
+            if (cell!=Explorer.Cell && VillageSelected!=null && Game.Sites.TryGetValue(cell,out var site) &&
+                site.Faction==MapWorld.Player && site.Kind==SiteKind.Village)
+            {
+                VillageSelected();
+                return;
+            }
             commanding=cell==Explorer.Cell && !commanding;
             SelectCell(cell);
         }
 
         void Update()
         {
+            session.Village.Tick(Time.deltaTime);
             Walk(Time.deltaTime);
             fog.Tick();
             if (Input.GetKeyDown(KeyCode.G)) Grid(!showGrid);

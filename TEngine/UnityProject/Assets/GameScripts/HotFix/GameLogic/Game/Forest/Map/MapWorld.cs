@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ForestMap
 {
-    public enum SiteKind { Village, Watchtower }
+    public enum SiteKind { Village, Watchtower, Farm, LumberMill, Quarry, Home }
     public readonly struct Site
     {
         public readonly int Id, Faction, Range;

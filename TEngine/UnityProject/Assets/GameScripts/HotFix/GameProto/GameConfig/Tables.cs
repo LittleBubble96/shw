@@ -331,6 +331,36 @@ public partial class Tables
         m_TbMonsterAI = new monster.TbMonsterAI(await defaultLoaderAsync("monster_tbmonsterai"));
         m_TbMonsterAI.ResolveRef(this);
     }
+    /// <summary>
+    /// 森林建筑及生产岗位
+    /// </summary>
+    private forest.TbForestBuilding m_TbForestBuilding;
+    public forest.TbForestBuilding TbForestBuilding 
+    {
+        get
+        {
+            if (m_TbForestBuilding == null)
+            {
+                m_TbForestBuilding = new forest.TbForestBuilding(defaultLoader("forest_tbforestbuilding"));
+                m_TbForestBuilding.ResolveRef(this);
+            }
+            return m_TbForestBuilding;
+        }
+        set
+        {
+            m_TbForestBuilding = value;
+            m_TbForestBuilding.ResolveRef(this);
+        }
+    }
+    public async UniTask TbForestBuildingAsync() 
+    {
+        if (m_TbForestBuilding != null)
+        {
+            return;
+        }
+        m_TbForestBuilding = new forest.TbForestBuilding(await defaultLoaderAsync("forest_tbforestbuilding"));
+        m_TbForestBuilding.ResolveRef(this);
+    }
 
     #endregion
 

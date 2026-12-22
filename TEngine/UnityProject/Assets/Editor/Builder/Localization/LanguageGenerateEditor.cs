@@ -68,7 +68,7 @@ namespace Builder
         [MenuItem("TEngine/Localization/测试", priority = -100)]
         public static void Generate_Test()
         {
-            BuildFontAsset("AaFengKuangYuanShiRen", new HashSet<char>("A"),
+            BuildFontAsset("ResourceHanRoundedCN-Medium", new HashSet<char>("A"),
                 OutputFontDir + "/Test", string.Empty);
         }
         
@@ -113,6 +113,7 @@ namespace Builder
                     return;
                 }
                 HashSet<char> levelChars = CollectLevelCharsForFontGroup();
+                string levelFont = langTable.DataMap.Values.OrderBy(lang => lang.Id).First().Font;
 
                 var languageNameKeys = new HashSet<string>(langTable.DataMap.Values
                     .Select(language => language.Name).Where(name => !string.IsNullOrEmpty(name)));
@@ -131,15 +132,18 @@ namespace Builder
                     EditorUtility.DisplayProgressBar("多语言字体生成", $"分析字符 [{fontFileName}] 普通文本 ...", progress);
 
                     HashSet<char> normalChars = CollectCharsForFontGroup(langs, contentTable);
-                    HashSet<char> settingChars = CollectCharsForFontGroup(langs, contentTable,
-                        key => key.StartsWith("setting_", StringComparison.Ordinal) || languageNameKeys.Contains(key));
+                    HashSet<char> mainUiChars = CollectCharsForFontGroup(langs, contentTable,
+                        key => key.StartsWith("setting_", StringComparison.Ordinal) ||
+                               key.StartsWith("forest_", StringComparison.Ordinal) || languageNameKeys.Contains(key));
 
-                    if (fontFileName.Equals("TaiWanQuanZiKuZhengKaiTi-2"))
+                    if (fontFileName.Equals(levelFont))
                     {
                         normalChars.ExceptWith(levelChars);
                     }
-                    // 设置文案、语言名称及白名单直接进入主字库，不依赖关卡字库回退。
-                    normalChars.UnionWith(settingChars);
+                    // 森林地图不加载文字关卡字库，保留两者共用的字形。
+                    normalChars.UnionWith(mainUiChars);
+                    // Existing map labels include text assembled at runtime outside Language.xlsx.
+                    AddForestCharacters(normalChars);
                     // 3b. 生成普通字体 SDF 资源
                     step++;
                     progress = 0.1f + 0.85f * (step / totalSteps);
@@ -164,8 +168,7 @@ namespace Builder
                     string levelDir = Path.Combine(OutputFontDir, LevelSubDir);
                     EnsureDirectory(levelDir);
                 
-                    // 关卡文字使用主游戏字体，优先匹配 AlibabaPuHuiTi-3-95-ExtraBold
-                    string levelFont = "TaiWanQuanZiKuZhengKaiTi-2";
+                    // 关卡字库跟随第一语言配置。
                 
                     BuildFontAsset(levelFont, levelChars, levelDir, LevelSuffix);
                 }
@@ -199,7 +202,7 @@ namespace Builder
         /// 多种语言可能共用同一款 .ttf 字体（如中、日文共用），
         /// 我们只为每个字体文件生成一份 SDF 资源。
         /// </summary>
-        /// <returns>Key = 字体文件名（如 "AaFengKuangYuanShiRen.ttf"），Value = 使用该字体的语言列表</returns>
+        /// <returns>Key = 字体文件名（如 "ResourceHanRoundedCN-Medium.ttf"），Value = 使用该字体的语言列表</returns>
         private static Dictionary<string, List<ConfLanguage>> GroupLanguagesByFont(
             TbLanguage langTable)
         {
@@ -321,6 +324,17 @@ namespace Builder
             }
             return chars;
         }
+
+        private static void AddForestCharacters(HashSet<char> chars)
+        {
+            const string logic = "Assets/GameScripts/HotFix/GameLogic/";
+            var files = Directory.EnumerateFiles(logic + "Game/Forest", "*.cs", SearchOption.AllDirectories)
+                .Concat(Directory.EnumerateFiles(logic + "UI/Forest", "*.cs", SearchOption.AllDirectories))
+                .Concat(new[] { "Assets/Scenes/Editor/ForestPrefabBuilder.cs" });
+            foreach (var path in files)
+                foreach (char c in File.ReadAllText(path))
+                    if (c > 127 && c != '\uFEFF') chars.Add(c);
+        }
         
         /// <summary>
         /// 按顺序排序
@@ -352,7 +366,7 @@ namespace Builder
         /// 若多种语言共用同一字体，它们共享这份资源。
         /// 语言级别的差异（如 BaseLine）应在 UI 组件层面处理，而非字体资源层面。
         /// </summary>
-        /// <param name="fontFileName">字体文件名（如 "AaFengKuangYuanShiRen.ttf"）</param>
+        /// <param name="fontFileName">字体文件名（如 "ResourceHanRoundedCN-Medium.ttf"）</param>
         /// <param name="characters">该字体需要支持的全部唯一字符（会被原地修改：移除字体不存在的字符）</param>
         /// <param name="outDir">输出目录</param>
         /// <param name="nameSuffix">资源名后缀（"" 或 "_Level"）</param>

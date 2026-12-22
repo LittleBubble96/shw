@@ -77,13 +77,13 @@ static class ForestUIPlay
                     Check(v.m_buildRoot.gameObject.activeInHierarchy,"catalog missing");
                     v.m_cards[1].onClick.Invoke();break;
                 case 3:
-                    Check(v.m_tipRoot.gameObject.activeInHierarchy&&v.m_tipKeys.text.Contains("工作岗位"),"tooltip");
+                    Check(v.m_tipRoot.gameObject.activeInHierarchy&&v.m_choose.interactable&&v.m_tipValues.text.Length>0,"tooltip");
                     Capture(v,l,cycle==1?"WideTip":"Tip");
                     v.m_tabs[4].onClick.Invoke();
                     v.m_cards[4].onClick.Invoke();v.m_choose.onClick.Invoke();
                     l.SelectCell(Vector2Int.left);break;
                 case 4:
-                    Check(v.m_action.interactable&&v.m_actionLabel.text=="确认建造","placement");
+                    Check(v.m_action.interactable&&v.m_actionLabel.text.Length>0,"placement");
                     if(cycle==0)Capture(v,l,solo?"SoloBuild":"Build");
                     v.m_action.onClick.Invoke();
                     Check(l.Game.Sites.ContainsKey(Vector2Int.left),"build");break;

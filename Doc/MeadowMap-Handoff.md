@@ -1,10 +1,16 @@
 # 《森林开拓者》地图原型与框架接入交接
 
-更新于 2026-12-17。工作区为 `E:\xx\shw`，Unity 工程为 `TEngine/UnityProject`，编辑器版本为 2022.3.62f2。下文所有 `Assets/` 路径均相对该工程。
+更新于 2026-12-20。Unity 工程为 `TEngine/UnityProject`，本轮使用 2022.3.62f3c1。下文所有 `Assets/` 路径均相对该工程。
 
 ## 1. 新对话从这里开始
 
-**已完成地图整理、TEngine 接入和第三阶段的横屏 UI。下一步建议先做森林配置接入，尚未授权实施。** 当前可以移动探索者、建拆瞭望塔、切换图层和换图。时间、经济、存档、世界树及其他新建筑均未实现。
+**最新进度为居民概况、村庄管理、逐栋派工和民居施工已接入。** 下文第 2 至 6 节保留原型阶段记录，若与以下进度冲突，以本节为准。
+
+- [建筑表](../TEngine/Configs/GameConfig/Datas/ForestBuilding.xlsx) 管理村庄、瞭望塔、民居及三种生产建筑的视距、造价、岗位、产量、住房容量和施工量。建筑 ID 对应 `SiteKind`，名称从多语言表读取。改表后执行 Unity 菜单 `TEngine/Luban/转表`。探索者视距仍在 Inspector。
+- 在[建造菜单](Art/MeadowMap/HUD/ForestHomeCard.png)选建筑，点击己方空地确认。生产建筑即时落地，瞭望塔仍免费。民居消耗 12 木材和 8 石料，需 12 人秒，完工后人口上限增加 2。一次只施工一栋，撤走全部建筑工会暂停。拆除不返还材料，若拆除后住房不足则禁止拆除。
+- [居民页](Art/MeadowMap/HUD/ForestResidents.png)只查看人口、闲置人数、职业分布和状态。点击地图村庄或底栏[村庄](Art/MeadowMap/HUD/ForestVillage.png)招募、调整村庄基础岗位及建筑工。点击探索者控制移动。
+- 点击[农场、伐木场或采石场](Art/MeadowMap/HUD/ForestProduction.png)，在详情中用加减按钮给该栋建筑派工。新建筑默认无人，同类建筑各自分配，拆除只释放本栋工人。每 60 秒按结算时的在岗人数产出并扣除口粮，缺粮时木石产量减半。地图资源储量尚不扣减。换图重开，无存档。
+- 本轮在 Unity 独立地图验证了居民概况、村庄管理、民居建拆和逐栋派工。运行 `Tools/Forest Map/Check vision and movement` 可复测地图、库存和岗位规则。未验证微信真机。后续可考虑自由选址与世界树布局 C。
 
 新聊天可直接发送以下内容：
 
@@ -34,7 +40,7 @@
 
 开局现有中心及周围共 7 格己方领土。资源生成目前为中心留空，并在周围安排食物、木材、石料。改布局时同步调整资源生成，防止村庄压住资源，检查初始视野和资源可达性。
 
-现有草地、河流、海洋和羊皮纸迷雾已经认可。新增美术使用透明底、暖色水彩剪纸，**底部不要木板、展台或整块地皮**，用树根、草、碎石和轻柔接触阴影让物体贴地。探索者和脚底阴影已缩小约 30%，不用重复缩放。
+现有草地、河流、海洋和羊皮纸迷雾已经认可。新增美术使用透明底、暖色水彩剪纸。**场景建筑和树木、石头遵循同一条规则，离地的外轮廓保留浅色木板厚度，接触地面处断开木边。** 参照 `PlumTreeMain` 和 `MossRock`，屋顶、屋檐和悬空侧边露出木板，墙脚、柱脚和岩石落地处直接贴地，用草、碎石和轻柔接触阴影衔接。不要横铺底板、展台或整块地皮。场景建筑以[六种建筑近景](Art/MeadowMap/HUD/BuildingsClose.png)和[地图远景](Art/MeadowMap/HUD/BuildingsMap.png)为准。农场、村庄和瞭望塔分别使用 `Assets/Scenes/` 下的 `Farm.png`、`VillageHall.png` 和 `Watchtower.png`，伐木场、采石场和民居使用 `Assets/Scenes/ForestBuildings.png` 中对应切片，菜单图标单独使用。用略俯视的三分之四视角、柔和的侧墙明暗、屋檐下的阴影和右侧木质切面体现厚度。沿用农场的低饱和水彩和纸张质感。换图时按实际墙脚调整精灵定位点，让门前和侧墙的接触阴影贴合底边。探索者和脚底阴影已缩小约 30%，不用重复缩放。
 
 ## 3. 当前能玩的内容
 
@@ -77,7 +83,7 @@
 - [预制体](../TEngine/UnityProject/Assets/AssetRaw/UI/Forest/UIForestMain.prefab) 由 GameLogic/UI/Forest 下的 UIForestMain、ForestHudView 和 ForestMiniMap 驱动。独立场景 Play 加载同一份预制体。代码绑定节点用 m_ 前缀，标题、日期、造价等模块独立分组。以 1600×900 为基准，左右锚定建造栏，按安全区缩放。
 - 底栏「建造」打开六张卡片，点卡片查看详情。仅瞭望塔已开放，点「选择位置」或再次点塔后选择己方空地。左下小地图可点击定位、收起、切换图层。铃铛查看探索数，齿轮可换图。仓库、势力等灰色功能尚未开放。
 - 编辑器 Play 选中 UIForestMain 实例，在 ForestHudView 组件菜单点「切换预览数据」，查看带资源、倍速、造价的排版。示例数据不参与模拟。[默认状态](Art/MeadowMap/HUD/ForestLive.png) · [建造预览](Art/MeadowMap/HUD/ForestTip.png) · [宽屏预览](Art/MeadowMap/HUD/ForestWideTip.png)
-- ForestSprites.png 为单张 512×512 多精灵图集。四个底图支持九宫格，圆形按钮等比缩放。原稿和工具在 Tools/ForestUI，均不进 Unity 包。ForestText.ttf 只含当前使用字集，更改文字可用安装了 fontTools 的 Python 运行 Tools/ForestUI/subset_font.py 更新。Tools/Forest Map/Rebuild UI prefab 会覆盖手工修改，修改生成器后再使用。
+- ForestSprites.png 为单张 512×512 多精灵图集。四个底图支持九宫格，圆形按钮等比缩放。原稿和工具在 Tools/ForestUI，均不进 Unity 包。森林界面使用资源圆体 CN Medium 的 TMP 主字库。更新 Language.xlsx 后在 Unity 使用 TEngine/Luban/转表，导出时同时收集森林脚本与预制体生成器中的汉字。启动界面和调试工具使用同款精简字体，改动这些界面文字后运行 Tools/ForestUI/BuildLegacyFont.ps1。Tools/Forest Map/Rebuild UI prefab 会覆盖手工修改，修改生成器后再使用。
 - 已跑正式首页进出两轮、独立场景、瞭望塔建拆、换图和按钮射线检查，正式场景使用 1280×720 和 1600×720 离屏渲染。尚未验证微信真机、安全区胶囊和实际包体。
 
 ## 6. 验证与参考

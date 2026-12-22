@@ -6,19 +6,19 @@ namespace ForestMap
     internal sealed class MapActors
     {
         readonly Transform parent;
-        readonly Sprite house,tower,idle,shadow;
+        readonly Sprite idle,shadow;
+        readonly System.Func<SiteKind,Sprite> siteSprite;
         readonly Sprite[] walk;
         readonly SpriteRenderer scout,foot;
         readonly Dictionary<Vector2Int,SpriteRenderer> buildings=new();
         readonly MapMemory memory;
         readonly Dictionary<Vector2Int,int> shown=new();
 
-        public MapActors(MapWorld world,Transform parent,Sprite house,Sprite tower,Sprite idle,Sprite[] walk,Sprite shadow)
+        public MapActors(MapWorld world,Transform parent,System.Func<SiteKind,Sprite> siteSprite,Sprite idle,Sprite[] walk,Sprite shadow)
         {
             memory=world.Memory(MapWorld.Player);
             this.parent=parent;
-            this.house=house;
-            this.tower=tower;
+            this.siteSprite=siteSprite;
             this.idle=idle;
             this.walk=walk;
             this.shadow=shadow;
@@ -51,16 +51,51 @@ namespace ForestMap
             }
             if(!present) return;
             shown[cell]=site.Id;
-            var village=site.Kind==SiteKind.Village;
             var sr=New(site.Kind.ToString(),-500);
-            sr.sprite=village ? house : tower;
+            sr.sprite=siteSprite(site.Kind);
             sr.transform.position=HexGrid.Center(cell)+Vector2.down*.54f;
-            sr.transform.localScale=Vector3.one*((village?1.36f:1.48f)/sr.sprite.bounds.size.y);
-            var shade=New("Foundation",-501);
-            shade.sprite=shadow;
-            shade.transform.position=sr.transform.position;
-            shade.transform.localScale=new Vector3(village?1.95f:1.28f,.42f,1);
-            shade.transform.SetParent(sr.transform,true);
+            float height=site.Kind switch
+            {
+                SiteKind.Village => 1.36f, SiteKind.Watchtower => 1.48f,
+                SiteKind.Home => .97f, _ => 1.13f
+            };
+            sr.transform.localScale=Vector3.one*(height/sr.sprite.bounds.size.y);
+            // Place shadows in map units before parenting so sprite import scale cannot shrink them.
+            void AddShadow(float x,float y,float width,float depth,float angle,float opacity)
+            {
+                var shade=New("Foundation",-501);
+                shade.sprite=shadow;
+                shade.color=new Color(1,1,1,opacity);
+                shade.transform.position=sr.transform.position+new Vector3(x,y,0);
+                shade.transform.rotation=Quaternion.Euler(0,0,angle);
+                shade.transform.localScale=new Vector3(width,depth,1);
+                shade.transform.SetParent(sr.transform,true);
+            }
+
+            if(site.Kind==SiteKind.Farm)
+            {
+                // Follow the front doors and the receding right wall separately.
+                AddShadow(-.17f,.012f,1.04f,.155f,-4f,1f);
+                AddShadow(.30f,.047f,.72f,.15f,17f,1f);
+                AddShadow(.14f,.005f,1.78f,.40f,3f,.50f);
+            }
+            else if(site.Kind==SiteKind.Watchtower)
+            {
+                AddShadow(-.23f,.01f,.32f,.12f,0,1);
+                AddShadow(.05f,-.025f,.45f,.12f,0,1);
+                AddShadow(.27f,.045f,.3f,.12f,0,1);
+                AddShadow(.08f,0,1.2f,.32f,0,.5f);
+            }
+            else
+            {
+                float width=site.Kind switch
+                {
+                    SiteKind.Village => 1.25f, SiteKind.Home => .96f,
+                    SiteKind.LumberMill => 1.19f, _ => 1.11f
+                };
+                AddShadow(0,.01f,width*1.45f,.17f,site.Kind==SiteKind.Village ? -3f : 0,1);
+                AddShadow(.09f,0,width*1.68f,.4f,0,.5f);
+            }
             buildings[cell]=sr;
         }
 

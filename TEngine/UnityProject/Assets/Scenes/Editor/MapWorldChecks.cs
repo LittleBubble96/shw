@@ -45,18 +45,21 @@ namespace ForestMap.Editor
             demo.Sight(1).SetSource(observer,target,1);
             Check(!memory.Sites.ContainsKey(target) && memory.Owner(target)==3,"Stale sighting");
 
-            var session = new ForestSession(10,42,3,2,4);
+            ConfigSystem.Instance.LoadEditor();
+            CheckProduction();
+            var session = new ForestSession(10,42,2,ConfigSystem.Instance.Tables.TbForestBuilding);
+            CheckResidents(new ForestSession(10,42,2,ConfigSystem.Instance.Tables.TbForestBuilding));
             var tower = new Vector2Int(-1,0);
             Check(session.World.Terrain.Count == 331, "Default map size");
-            Check(!session.ToggleTower(origin) && !session.ToggleTower(session.Explorer.Cell), "Occupied");
+            Check(!session.ApplySite(origin) && !session.ApplySite(session.Explorer.Cell), "Occupied");
             Check(session.MoveTo(tower), "Start walk");
             session.Advance(.1f);
-            Check(session.Explorer.Cell == Vector2Int.right && !session.ToggleTower(tower), "Mid-edge");
+            Check(session.Explorer.Cell == Vector2Int.right && !session.ApplySite(tower), "Mid-edge");
             Check(session.StopAfterStep() == origin, "Stop target");
             session.Advance(10);
             Check(!session.Moving && session.Explorer.Cell == origin, "Finish current edge");
-            Check(session.ToggleTower(tower) && session.GetTowerAction(tower) == TowerAction.Remove, "Build");
-            Check(session.ToggleTower(tower) && session.GetTowerAction(tower) == TowerAction.Build, "Remove");
+            Check(session.ApplySite(tower) && session.ActionAt(tower) == SiteAction.Remove, "Build");
+            Check(session.ApplySite(tower) && session.ActionAt(tower) == SiteAction.Build, "Remove");
 
             for(int seed=0;seed<50;seed++)
             {
@@ -97,6 +100,80 @@ namespace ForestMap.Editor
                 Check(player.CountAt(origin)==1,"Village should remain lit");
             }
             Debug.Log("VISION RULES PASS");
+        }
+
+        static void CheckProduction()
+        {
+            var run=new ForestSession(10,42,2,ConfigSystem.Instance.Tables.TbForestBuilding);
+            var v=run.Village;
+            var plots=run.World.Terrain.Keys.Where(p=>run.ActionAt(p)==SiteAction.Build).ToArray();
+            Check(plots.Length>=4,"Starting plots");
+            Check(!run.ApplySite(Vector2Int.zero,SiteKind.Farm) &&
+                !run.ApplySite(run.Explorer.Cell,SiteKind.Farm) &&
+                !run.ApplySite(new Vector2Int(2,0),SiteKind.Farm),"Protected land");
+            var types=new[]{SiteKind.Farm,SiteKind.LumberMill,SiteKind.Quarry};
+            int wood=v.Wood,stone=v.Stone;
+            for(int i=0;i<types.Length;i++)
+            {
+                var kind=types[i];
+                var job=kind.Job();
+                var row=run.Rule(kind);
+                int before=v.Output(job);
+                Check(run.ApplySite(plots[i],kind),"Build "+kind);
+                Check(!run.ApplySite(plots[i],kind),"Duplicate "+kind);
+                wood-=row.Wood;
+                stone-=row.Stone;
+                var site=run.World.Sites[plots[i]];
+                Check(site.Kind==kind && site.Range==row.Sight && v.Wood==wood && v.Stone==stone,"Cost and sight");
+                Check(v.Capacity(job)==row.VillageJobs+row.Jobs && v.Staff(plots[i])==0,"New site starts empty");
+                Check(v.AssignBasic(job,-1) && v.AssignSite(plots[i],1),"Transfer from village");
+                Check(v.Output(job)==before+row.YieldPerWorker-row.VillageYield,"Production bonus");
+            }
+            Check(run.ActionAt(plots[3],SiteKind.Farm)==SiteAction.Unaffordable &&
+                !run.ApplySite(plots[3],SiteKind.Farm) && !run.World.Sites.ContainsKey(plots[3]),"Insufficient stock");
+            Check(v.AssignSite(plots[0],1) && v.Idle==0 && !v.AssignSite(plots[1],1),"Extra job");
+            int food=v.Food+v.Output(VillageJob.Farmer)-v.Population;
+            wood+=v.Output(VillageJob.Woodcutter);
+            stone+=v.Output(VillageJob.Quarrier);
+            v.Tick(VillagePopulation.DaySeconds);
+            Check(v.Food==food && v.Wood==wood && v.Stone==stone,"Daily yield");
+            Check(run.ApplySite(plots[0]) && v.Idle==2 && !v.AssignSite(plots[0],1),"Release exact crew");
+            Check(v.Wood==wood && v.Stone==stone,"No demolition refund");
+            run.World.SetOwner(plots[1],2);
+            Check(v.Idle==3 && v.Capacity(VillageJob.Woodcutter)==run.Rule(SiteKind.LumberMill).VillageJobs &&
+                !run.ApplySite(plots[1]),"Foreign production");
+            Check(run.ApplySite(plots[0],SiteKind.Quarry) && v.Staff(plots[0])==0 &&
+                v.Staff(plots[2])==1 && v.AssignSite(plots[0],1) && v.AssignSite(plots[2],-1) &&
+                v.Staff(plots[0])==1 && v.Staff(plots[2])==0,"Independent crews");
+            Debug.Log("FOREST PRODUCTION PASS");
+        }
+
+        static void CheckResidents(ForestSession run)
+        {
+            var v=run.Village;
+            var plot=Vector2Int.left;
+            Check(v.Idle==1 && !run.ApplySite(plot,SiteKind.Home), "Initial workforce");
+            Check(v.AssignBasic(VillageJob.Builder,1) && !v.AssignBasic(VillageJob.Farmer,1), "No spare worker");
+            Check(run.ApplySite(plot,SiteKind.Home) && !run.ApplySite(plot,SiteKind.Home) &&
+                v.Housing==8 && v.Wood==0 && v.Stone==0, "Pay once");
+            v.Tick(6);
+            Check(v.Progress==50 && v.AssignBasic(VillageJob.Builder,-1), "Half built");
+            v.Tick(48);
+            Check(v.Progress==50 && !v.AssignBasic(VillageJob.Builder,-1), "Paused construction");
+            v.AssignBasic(VillageJob.Builder,1);
+            v.Tick(6);
+            Check(!v.Building && v.Housing==10 && v.Day==2, "Finish home");
+            Check(v.Food==24 && v.Wood==4 && v.Stone==2, "Production and upkeep");
+            for (int i=0;i<4;i++) Check(v.Recruit(), "Recruit");
+            Check(!v.Recruit() && v.Population==10 && v.Idle==4 && v.Food==4, "Housing cap");
+            Check(!run.ApplySite(plot) && v.Housing==10,"Protect occupied housing");
+            v.AssignBasic(VillageJob.Farmer,-1);
+            v.AssignBasic(VillageJob.Farmer,-1);
+            Check(v.Shortage && v.Output(VillageJob.Woodcutter)==2, "Food shortage");
+            v.Tick(120);
+            Check(v.Day==4 && v.Food==0 && v.Wood==8 && v.Stone==4, "Multiple days");
+            var fresh = new ForestSession(10,43,2,ConfigSystem.Instance.Tables.TbForestBuilding).Village;
+            Check(fresh.Day==1 && fresh.Idle==1 && fresh.Population==6, "New map resets population");
         }
     }
 }

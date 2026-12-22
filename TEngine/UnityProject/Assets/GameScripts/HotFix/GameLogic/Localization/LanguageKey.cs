@@ -8,7 +8,7 @@
 namespace GameLogic.Localization
 {
     /// <summary>
-    /// 多语言 Key 常量类（共 104 个 Key）。
+    /// 多语言 Key 常量类（共 172 个 Key）。
     /// </summary>
     public static class LanguageKey
     {
@@ -116,5 +116,73 @@ namespace GameLogic.Localization
         public const string motivation_success5 = "motivation_success5";
         public const string motivation_success6 = "motivation_success6";
         public const string motivation_success7 = "motivation_success7";
+        public const string forest_residents = "forest_residents";
+        public const string forest_population = "forest_population";
+        public const string forest_idle = "forest_idle";
+        public const string forest_farmer = "forest_farmer";
+        public const string forest_woodcutter = "forest_woodcutter";
+        public const string forest_quarrier = "forest_quarrier";
+        public const string forest_builder = "forest_builder";
+        public const string forest_explorer = "forest_explorer";
+        public const string forest_dispatch = "forest_dispatch";
+        public const string forest_stop = "forest_stop";
+        public const string forest_food = "forest_food";
+        public const string forest_wood = "forest_wood";
+        public const string forest_stone = "forest_stone";
+        public const string forest_housing = "forest_housing";
+        public const string forest_work = "forest_work";
+        public const string forest_jobs = "forest_jobs";
+        public const string forest_daily = "forest_daily";
+        public const string forest_upkeep = "forest_upkeep";
+        public const string forest_shortage = "forest_shortage";
+        public const string forest_capacity = "forest_capacity";
+        public const string forest_recruit = "forest_recruit";
+        public const string forest_build_home = "forest_build_home";
+        public const string forest_cost = "forest_cost";
+        public const string forest_progress = "forest_progress";
+        public const string forest_need_builder = "forest_need_builder";
+        public const string forest_day = "forest_day";
+        public const string forest_close = "forest_close";
+        public const string forest_controls = "forest_controls";
+        public const string forest_village = "forest_village";
+        public const string forest_tower = "forest_tower";
+        public const string forest_farm = "forest_farm";
+        public const string forest_lumber = "forest_lumber";
+        public const string forest_quarry = "forest_quarry";
+        public const string forest_site_cost = "forest_site_cost";
+        public const string forest_site_staff = "forest_site_staff";
+        public const string forest_site_yield = "forest_site_yield";
+        public const string forest_site_short = "forest_site_short";
+        public const string forest_site_land = "forest_site_land";
+        public const string forest_site_place = "forest_site_place";
+        public const string forest_site_confirm = "forest_site_confirm";
+        public const string forest_site_remove = "forest_site_remove";
+        public const string forest_site_manage = "forest_site_manage";
+        public const string forest_site_ready = "forest_site_ready";
+        public const string forest_site_priority = "forest_site_priority";
+        public const string forest_site_free = "forest_site_free";
+        public const string forest_site_sight = "forest_site_sight";
+        public const string forest_site_slots = "forest_site_slots";
+        public const string forest_site_build = "forest_site_build";
+        public const string forest_site_cost_title = "forest_site_cost_title";
+        public const string forest_home = "forest_home";
+        public const string forest_home_busy = "forest_home_busy";
+        public const string forest_home_full = "forest_home_full";
+        public const string forest_home_add = "forest_home_add";
+        public const string forest_home_time = "forest_home_time";
+        public const string forest_home_builder = "forest_home_builder";
+        public const string forest_village_manage = "forest_village_manage";
+        public const string forest_village_jobs = "forest_village_jobs";
+        public const string forest_village_hint = "forest_village_hint";
+        public const string forest_village_help = "forest_village_help";
+        public const string forest_crew_hint = "forest_crew_hint";
+        public const string forest_idle_hint = "forest_idle_hint";
+        public const string forest_crew_status = "forest_crew_status";
+        public const string forest_rest = "forest_rest";
+        public const string forest_exploring = "forest_exploring";
+        public const string forest_overview = "forest_overview";
+        public const string forest_home_work = "forest_home_work";
+        public const string forest_home_cost = "forest_home_cost";
+        public const string forest_site_total = "forest_site_total";
     }
 }

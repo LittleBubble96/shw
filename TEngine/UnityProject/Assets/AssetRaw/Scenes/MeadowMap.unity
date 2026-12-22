@@ -162,9 +162,11 @@ MonoBehaviour:
   house: {fileID: 21300000, guid: 401e98b71a7e44dcb9281d7ccd12fe44, type: 3}
   watchtower: {fileID: 21300000, guid: 36e97df857f14366992924069f1728df, type: 3}
   baiLu: {fileID: 21300000, guid: 88940c5778308804aa861cc21b36aa55, type: 3}
-  villageSight: 3
+  farm: {fileID: 21300000, guid: 6986c6092ef248f386d501ef212f50cd, type: 3}
+  lumberMill: {fileID: 4726869890664889876, guid: fddced3870d8417e8e2318a05da5f29e, type: 3}
+  quarry: {fileID: 3845881210164741914, guid: fddced3870d8417e8e2318a05da5f29e, type: 3}
+  homeSprite: {fileID: 334154914554335797, guid: fddced3870d8417e8e2318a05da5f29e, type: 3}
   scoutSight: 2
-  towerSight: 4
   speed: 4.2
   walkFrames:
   - {fileID: 21300000, guid: 248d03099a3644646acbbb88c19d7b62, type: 3}

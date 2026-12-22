@@ -1,0 +1,76 @@
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using ForestMap;
+[InitializeOnLoad]
+public static class FarmPreview {
+ static int frame;
+ static FarmPreview(){if(SessionState.GetBool("farmPreview",false)) EditorApplication.update+=Tick;}
+ public static void Run(){
+ EditorSceneManager.OpenScene("Assets/AssetRaw/Scenes/MeadowMap.unity");
+ SessionState.SetBool("farmPreview",true); EditorApplication.EnterPlaymode();
+ }
+ static void Tick(){
+ if(!EditorApplication.isPlaying || ++frame<20)return;
+ SessionState.SetBool("farmPreview",false);
+ try{
+ var level=Object.FindObjectOfType<ForestLevel>();
+ var c=level.GetComponent<Camera>();
+ var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+ typeof(ForestLevel).GetMethod("ToggleTerritory",flags).Invoke(level,null);
+ var shadow=(Sprite)typeof(ForestLevel).GetField("shadow",flags).GetValue(level);
+ GameObject.Find("Village").SetActive(false);
+ Sprite Load(string name)=>AssetDatabase.LoadAssetAtPath<Sprite>("Assets/AssetRaw/Map/"+name+".png");
+ string root="HomesteadEnvironment/Sprites/";
+ var tree=Load(root+"PlumTreeMain");var rock=Load(root+"MossRock");var tuft=Load(root+"GrassTuft");var flowers=Load(root+"Wildflowers");
+ var hay=Load("Tutorial/Sprites/Props/HayBale");var crate=Load("Tutorial/Sprites/Props/WoodCrate");
+ var home=level.homeSprite;
+ Vector2 ctr=Vector2.zero;
+ void Place(Sprite sp,float x,float y,float h,bool flip=false){
+ var pos=ctr+new Vector2(x,y);
+ var sr=new GameObject(sp.name).AddComponent<SpriteRenderer>();
+ sr.sprite=sp;sr.flipX=flip;
+ float k=h/sp.bounds.size.y;
+ sr.transform.localScale=Vector3.one*k;
+ sr.transform.position=pos+Vector2.up*(-sp.bounds.min.y*k-.024f*h);
+ sr.sortingOrder=-5000-Mathf.RoundToInt(pos.y*500);
+ pos.y+=Mathf.Max(0,sr.sprite.pivot.y/sr.sprite.rect.height-.024f)*h*.25f;
+ var shade=new GameObject("foot").AddComponent<SpriteRenderer>();
+ shade.sprite=shadow;shade.transform.position=pos;
+ shade.transform.localScale=new Vector3(sp.bounds.size.x*k*1.45f,h*.21f,1);shade.sortingOrder=-9000;
+ }
+ void Cell(int q,int r){var key=new Vector2Int(q,r);ctr=HexGrid.Center(key);GameObject.Find("Props "+key)?.SetActive(false);}
+ Cell(0,0);
+ Place(tree,-.56f,.16f,.83f); Place(tree,.47f,.14f,.69f);Place(tree,.65f,.31f,.66f);
+ Place(level.house,-.05f,-.08f,1.03f);Place(home,-.54f,-.28f,.45f,true);Place(home,.51f,-.31f,.52f);
+ Place(home,-.32f,-.62f,.39f); Place(flowers,.3f,-.46f,.12f);Place(crate,.15f,-.21f,.095f);
+ Cell(-1,1);
+ Place(tree,.31f,.17f,.81f);Place(level.farm,-.14f,-.12f,.78f);Place(home,.38f,-.17f,.37f,true);
+ Place(hay,-.4f,-.29f,.17f); Place(hay,-.21f,-.35f,.14f);Place(hay,-.32f,-.21f,.12f);
+ for(int i=0;i<3;i++)for(int j=0;j<5;j++)Place(tuft,-.31f+j*.132f+i*.07f,-.73f+.113f*i+.037f*j,.123f,j%2==0);
+ Cell(0,1);
+ Place(tree,.39f,-.09f,.87f);Place(tree,.66f,-.12f,.63f);
+ Place(level.watchtower,-.06f,-.29f,1.59f);Place(home,-.43f,-.46f,.45f,true);Place(crate,.32f,-.4f,.13f);Place(crate,.47f,-.34f,.1f);
+ Cell(-1,0);
+ Place(rock,.3f,.11f,.33f);Place(tree,.13f,.25f,.65f);Place(level.quarry,-.03f,-.4f,.92f);Place(level.lumberMill,.51f,-.49f,.37f,true);Place(rock,-.42f,-.45f,.15f);
+ Cell(0,-1);
+ Place(tree,-.43f,.04f,1.02f);Place(tree,-.65f,-.13f,.76f);Place(tree,.14f,.11f,.85f);
+ Place(level.lumberMill,-.04f,-.38f,.77f);Place(crate,.43f,-.36f,.18f);Place(crate,.57f,-.43f,.13f);Place(tuft,-.46f,-.43f,.12f);
+ Cell(1,-1);Place(tree,.36f,.09f,.75f);Place(home,-.18f,.02f,.56f,true);Place(tree,-.56f,.13f,.76f);Place(home,.29f,-.28f,.51f);Place(home,-.36f,-.48f,.42f);
+ Place(flowers,.02f,-.45f,.15f);Place(tuft,.52f,-.31f,.13f);
+ var rt=RenderTexture.GetTemporary(1680,1120,24);
+ c.targetTexture=rt;c.aspect=1.5f;c.transform.position=new Vector3(0,.31f,-10); c.orthographicSize=2.94f;
+ foreach(bool grid in new[]{true,false}){
+ typeof(ForestLevel).GetMethod("Grid",flags).Invoke(level,new object[]{grid});
+ c.Render();RenderTexture.active=rt;
+ var t=new Texture2D(1680,1120,TextureFormat.RGB24,false);
+ t.ReadPixels(new Rect(0,0,1680,1120),0,0);t.Apply();
+ System.IO.File.WriteAllBytes(grid?"../GroupsGrid.png":"../Groups.png",t.EncodeToPNG());
+ }
+ Debug.Log("FARM PASS");EditorApplication.Exit(0);
+ }catch(System.Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
+ }
+}
+
+
+
